@@ -8,6 +8,7 @@ import ManageCategories from "@/pages/admin/ManageCategories";
 import ManageDrafts from "@/pages/admin/ManageDrafts";
 import ManagePosts from "@/pages/admin/ManagePosts";
 import ManageTags from "@/pages/admin/ManageTags";
+import ManageTotp from "@/pages/admin/ManageTotp";
 import { Route, Routes } from "react-router-dom";
 
 export default function AdminRoutes() {
@@ -29,6 +30,7 @@ export default function AdminRoutes() {
         <Route path="manage-posts" element={<ManagePosts />} />
         <Route path="manage-categories" element={<ManageCategories />} />
         <Route path="manage-tags" element={<ManageTags />} />
+        <Route path="security" element={<ManageTotp />} />
       </Route>
     </Routes>
   );

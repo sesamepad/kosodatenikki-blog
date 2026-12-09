@@ -34,3 +34,17 @@ export async function execute(sql: string, params: any[] = []): Promise<void> {
   const db = await getDBConnection();
   await db.run(sql, params);
 }
+
+// 実行結果（lastID / changes）を返す実行関数
+export async function executeWithResult(
+  sql: string,
+  params: any[] = []
+): Promise<{ lastID?: number; changes?: number }> {
+  const db = await getDBConnection();
+  try {
+    const result = await db.run(sql, params);
+    return { lastID: result.lastID, changes: result.changes };
+  } finally {
+    await db.close();
+  }
+}

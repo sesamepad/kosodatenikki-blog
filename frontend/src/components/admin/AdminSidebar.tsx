@@ -107,6 +107,9 @@ export default function AdminSidebar() {
         </div>
         <div className="nav-section">
           <div className="nav-section-title">システム</div>
+          <Link to="/admin/security">
+            🔐 <span className="admin-label">二要素認証 (TOTP)</span>
+          </Link>
           <Link
             to="#"
             onClick={(e) => {
