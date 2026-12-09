@@ -10,10 +10,12 @@ import logout from "./logout";
 import Posts from "./posts";
 import tagsRouter from "./tagRoutes";
 import thumbnail from "./thumbnail";
+import totpRoutes from "./totpRoutes";
 
 const router = express.Router();
 
 router.use("/login", adminAuthRouter);
+router.use("/totp", totpRoutes);
 router.use("/dashboard-counts", dashboardCounts);
 router.use("/drafts", draftsRouter);
 router.use("/create-post", createPost);

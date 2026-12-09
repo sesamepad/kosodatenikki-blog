@@ -3,6 +3,7 @@ dotenv.config();
 
 import cors from "cors";
 import express from "express";
+import { ensureTotpTables } from "./db/migrations";
 import adminRoutes from "./routes/admin";
 import contactRouter from "./routes/contact";
 import postRouter from "./routes/post";
@@ -34,6 +35,10 @@ app.use("/api/contact", contactRouter);
 
 // OPTIONS リクエストに対応
 app.options("*", cors());
+
+ensureTotpTables().catch((err) => {
+  console.error("TOTP テーブルの初期化に失敗しました:", err);
+});
 
 app.listen(3001, "0.0.0.0", () => {
   console.log("API listening on port 3001");
