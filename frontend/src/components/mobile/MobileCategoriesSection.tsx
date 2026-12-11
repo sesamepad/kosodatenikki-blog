@@ -1,31 +1,23 @@
+import { getCategoriesData, type CategoryCount } from "@/lib/staticData";
 import "@/styles/mobile/MobileCategoriesSection.css";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-type Category = {
-  id: number;
-  name: string;
-  count: number;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function MobileCategoriesSection() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const categories = await axios.get(
-          `${API_BASE_URL}/data/categories.json?ts=${Date.now()}`
-        );
-        setCategories(categories.data || []);
-      } catch (error) {
-        console.error("カテゴリリストの取得に失敗", error);
-      }
-    };
+  const [categories, setCategories] = useState<CategoryCount[]>([]);
 
-    fetchCategories();
+  useEffect(() => {
+    let cancelled = false;
+    getCategoriesData()
+      .then((data) => {
+        if (!cancelled) setCategories(data);
+      })
+      .catch((error) => {
+        console.error("カテゴリリストの取得に失敗", error);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

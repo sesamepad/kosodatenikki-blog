@@ -1,6 +1,6 @@
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { API_BASE_URL, publicApi } from "@/lib/apiClient";
 import "@/styles/common/RelationPosts.css";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -11,8 +11,6 @@ type RelationPost = {
   category_name: string;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function RelationPosts({ id }: { id: string }) {
   const [relationPosts, setRelationPosts] = useState<RelationPost[]>([]);
   const isMobile = useIsMobile();
@@ -21,8 +19,8 @@ export default function RelationPosts({ id }: { id: string }) {
   useEffect(() => {
     const fetchRelationPosts = async () => {
       try {
-        const response = await axios.get(
-          `${API_BASE_URL}/api/relation-posts?id=${id}`
+        const response = await publicApi.get<RelationPost[]>(
+          `/api/relation-posts?id=${id}`
         );
         setRelationPosts(response.data);
       } catch (error) {
@@ -44,6 +42,8 @@ export default function RelationPosts({ id }: { id: string }) {
                 <img
                   src={`${API_BASE_URL}/images/${id}/cover.jpg`}
                   alt={title}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <h4>{title}</h4>
                 <p>{main_text}</p>

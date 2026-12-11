@@ -1,5 +1,6 @@
 import calendarIcon from "@/assets/calendar.svg";
 import folderIcon from "@/assets/folder.svg"; // ← カテゴリアイコンを追加
+import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/desktop/DesktopPostCard.css";
 import type { Post } from "@/types/post";
 import { Link } from "react-router-dom";
@@ -7,8 +8,6 @@ import { Link } from "react-router-dom";
 type Props = {
   post: Post;
 };
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function DesktopPostCard({ post }: Props) {
   const tags: string[] = String(post.TAGS_NAME || "")
@@ -27,6 +26,8 @@ export default function DesktopPostCard({ post }: Props) {
               src={`${API_BASE_URL}/images/${post.ID}/cover.jpg`}
               alt={post.TITLE}
               className="post-card-image"
+              loading="lazy"
+              decoding="async"
             />
           </div>
           <div className="post-card-content">

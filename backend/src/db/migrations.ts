@@ -1,6 +1,34 @@
 import { getDBConnection } from "../db";
 
 let totpTableMigrationPromise: Promise<void> | null = null;
+let performanceIndexesPromise: Promise<void> | null = null;
+
+const PERFORMANCE_INDEXES: Array<{ table: string; sql: string }> = [
+  {
+    table: "POSTS",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_POSTS_STATUS_CREATE_DATE ON POSTS (STATUS, CREATE_DATE DESC)",
+  },
+  {
+    table: "POSTS",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_POSTS_STATUS_CATEGORY_UPDATE_DATE ON POSTS (STATUS, CATEGORY_ID, UPDATE_DATE DESC)",
+  },
+  {
+    table: "POST_TAGS",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_POST_TAGS_TAG_ID ON POST_TAGS (TAG_ID, POST_ID)",
+  },
+  {
+    table: "ACCESS_TOTALS",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_ACCESS_TOTALS_DATE_POST ON ACCESS_TOTALS (ACCESS_DATE, POST_ID)",
+  },
+  {
+    table: "ACCESS_LOGS_DAILY",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_ACCESS_LOGS_DAILY_POST_ID ON ACCESS_LOGS_DAILY (POST_ID)",
+  },
+  {
+    table: "REVOKED_TOKENS",
+    sql: "CREATE INDEX IF NOT EXISTS IDX_REVOKED_TOKENS_TOKEN ON REVOKED_TOKENS (TOKEN)",
+  },
+];
 
 /**
  * 既存の SQLite DB（/app/data/blog.db）に対しても安全に実行できる
@@ -36,4 +64,40 @@ export function ensureTotpTables(): Promise<void> {
   }
 
   return totpTableMigrationPromise;
+}
+
+/**
+ * 既存の SQLite DB に対して検索・集計高速化用のインデックスを安全に追加する。
+ */
+export function ensurePerformanceIndexes(): Promise<void> {
+  if (!performanceIndexesPromise) {
+    performanceIndexesPromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        const existingTables = new Set(
+          (
+            db
+              .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+              .all() as Array<{ name: string }>
+          ).map((row) => row.name)
+        );
+
+        for (const indexDef of PERFORMANCE_INDEXES) {
+          if (existingTables.has(indexDef.table)) {
+            db.exec(indexDef.sql);
+          }
+        }
+      } catch (err) {
+        performanceIndexesPromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return performanceIndexesPromise;
+}
+
+export async function ensureDatabaseSchema(): Promise<void> {
+  await ensureTotpTables();
+  await ensurePerformanceIndexes();
 }

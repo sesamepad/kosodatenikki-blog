@@ -1,5 +1,6 @@
 import calendarIcon from "@/assets/calendar.svg";
 import folderIcon from "@/assets/folder.svg";
+import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/mobile/MobilePostCard.css";
 import type { Post } from "@/types/post";
 import { Link } from "react-router-dom";
@@ -7,8 +8,6 @@ import { Link } from "react-router-dom";
 type Props = {
   post: Post;
 };
-
-const VITE_API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function MobilePostCard({ post }: Props) {
   const tags: string[] = String(post.TAGS_NAME || "")
@@ -23,9 +22,11 @@ export default function MobilePostCard({ post }: Props) {
       >
         <div className="mobile-article-card-image-container">
           <img
-            src={`${VITE_API_BASE_URL}/images/${post.ID}/cover.jpg`}
+            src={`${API_BASE_URL}/images/${post.ID}/cover.jpg`}
             alt={post.TITLE}
             className="mobile-article-card-image"
+            loading="lazy"
+            decoding="async"
           />
         </div>
         <div className="mobile-article-card-content">

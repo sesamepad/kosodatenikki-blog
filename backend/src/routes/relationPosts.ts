@@ -15,36 +15,33 @@ router.get("/", async (req: express.Request, res: express.Response) => {
         a.TITLE AS title,
         a.MAIN_TEXT AS main_text,
         c.NAME AS category_name
-      FROM (
-        SELECT
-          ID, CATEGORY_ID, TITLE, UPDATE_DATE, MAIN_TEXT
-        FROM
-          POSTS
-        WHERE
-          ID != ?
-          AND STATUS = 'released'
-          AND CATEGORY_ID = (SELECT CATEGORY_ID FROM POSTS WHERE ID = ?)
-      ) a
-      LEFT JOIN (
-        SELECT
-          POST_ID,
-          SUM(ACCESS_COUNT) AS TOTAL
-        FROM
-          ACCESS_TOTALS
-        WHERE
-          DATE(ACCESS_DATE) >= DATE('now', '-7 days')
-          AND POST_ID != ?
-      ) b
-        ON a.ID = b.POST_ID
+      FROM
+        POSTS a
       JOIN CATEGORIES c
         ON a.CATEGORY_ID = c.ID
+      WHERE
+        a.STATUS = 'released'
+        AND a.CATEGORY_ID = (SELECT CATEGORY_ID FROM POSTS WHERE ID = ?)
+        AND a.ID != ?
       ORDER BY
-        IFNULL(b.TOTAL, 0) ASC,
+        COALESCE(
+          (
+            SELECT
+              SUM(at.ACCESS_COUNT)
+            FROM
+              ACCESS_TOTALS at
+            WHERE
+              at.POST_ID = a.ID
+              AND at.ACCESS_DATE >= DATE('now', '-7 days')
+          ),
+          0
+        ) ASC,
         a.UPDATE_DATE DESC
       LIMIT 4
     `;
-    const params: SqlParam[] = [postId, postId, postId];
+    const params: SqlParam[] = [postId, postId];
     const relationPosts = await fetchAll<RelationPostRow>(sql, params);
+    res.set("Cache-Control", "public, max-age=60");
     res.json(relationPosts);
   } catch (error) {
     console.error("DB SELECT error:", error);

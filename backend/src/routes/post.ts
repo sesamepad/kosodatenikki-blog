@@ -80,6 +80,7 @@ router.get(
       `;
       await execute(accessSql, [id, userAgent, ipAddress]);
 
+      res.set("Cache-Control", "no-store");
       return res.json({
         title: post.TITLE,
         category: post.CATEGORY_NAME,

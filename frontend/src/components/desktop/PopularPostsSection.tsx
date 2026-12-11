@@ -1,47 +1,53 @@
+import { API_BASE_URL } from "@/lib/apiClient";
+import {
+  getPopularPostsData,
+  type PopularPostsData,
+} from "@/lib/staticData";
 import "@/styles/desktop/SidebarUnified.css";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-type PopularPost = {
-  rank: number;
-  id: string;
-  title: string;
-  category_name: string;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const PERIODS = ["daily", "weekly", "monthly"] as const;
+type Period = (typeof PERIODS)[number];
 
 export default function PopularPostsSection() {
-  const [popularPosts, setPopularPosts] = useState<PopularPost[]>([]);
-  const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("daily");
+  const [allPopularPosts, setAllPopularPosts] = useState<PopularPostsData>({
+    daily: [],
+    weekly: [],
+    monthly: [],
+  });
+  const [period, setPeriod] = useState<Period>("daily");
 
   useEffect(() => {
-    const fetchPopularPosts = async () => {
-      try {
-        const response = await axios.get(
-          `${API_BASE_URL}/data/popular_posts.json?ts=${Date.now()}`
-        );
-        setPopularPosts(response.data[period] || []);
-      } catch (error) {
+    let cancelled = false;
+    getPopularPostsData()
+      .then((data) => {
+        if (!cancelled) {
+          setAllPopularPosts(data);
+        }
+      })
+      .catch((error) => {
         console.error("人気記事の取得に失敗", error);
-      }
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchPopularPosts();
-  }, [period]);
+  }, []);
+
+  const popularPosts = allPopularPosts[period] || [];
 
   return (
     <div className="popular-posts sidebar-section">
       <h3>人気記事</h3>
       <div className="tab-buttons">
-        {["daily", "weekly", "monthly"].map((p) => (
+        {PERIODS.map((p) => (
           <button
             key={p}
             role="tab"
             aria-selected={period === p}
             aria-controls={`tabpanel-${p}`}
             className={`tab-button ${period === p ? "active" : ""}`}
-            onClick={() => setPeriod(p as "daily" | "weekly" | "monthly")}
+            onClick={() => setPeriod(p)}
           >
             {p === "daily" ? "今日" : p === "weekly" ? "今週" : "今月"}
           </button>
@@ -60,6 +66,8 @@ export default function PopularPostsSection() {
                   src={`${API_BASE_URL}/images/${post.id}/cover.jpg`}
                   alt={post.title}
                   className="popular-post-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <span className="popular-post-title">{post.title}</span>
               </Link>

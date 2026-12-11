@@ -44,9 +44,7 @@ export function usePostsList({
           params.set("tag", tagName);
         }
 
-        const response = await fetch(`/api/posts?${params.toString()}`, {
-          headers: isFiltered ? { "Cache-Control": "no-cache" } : undefined,
-        });
+        const response = await fetch(`/api/posts?${params.toString()}`);
 
         if (!response.ok) {
           throw new Error(

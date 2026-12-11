@@ -7,6 +7,7 @@ import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/common/MarkdownBody.css";
 import "@/styles/desktop/DesktopPostContent.css";
 import type * as React from "react";
+import { useEffect } from "react";
 
 type Props = {
   id: string | undefined;
@@ -27,10 +28,12 @@ const DesktopPostContent: React.FC<Props> = ({
 }) => {
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
-  const targetElement = document.getElementById("set-point");
-  if (targetElement) {
-    targetElement.scrollIntoView({ behavior: "smooth" });
-  }
+  useEffect(() => {
+    const targetElement = document.getElementById("set-point");
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [id]);
 
   return (
     <>
@@ -40,6 +43,7 @@ const DesktopPostContent: React.FC<Props> = ({
           src={`${API_BASE_URL}/images/${id}/cover.jpg`}
           alt="サムネイル画像"
           className="desktop-post-content-thumbnail"
+          decoding="async"
         />
 
         <MarkdownRenderer content={content} postId={id} />

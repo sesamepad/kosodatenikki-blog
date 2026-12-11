@@ -3,7 +3,7 @@ dotenv.config();
 
 import cors from "cors";
 import express from "express";
-import { ensureTotpTables } from "./db/migrations";
+import { ensureDatabaseSchema } from "./db/migrations";
 import adminRoutes from "./routes/admin";
 import contactRouter from "./routes/contact";
 import postRouter from "./routes/post";
@@ -24,8 +24,11 @@ app.use(
 );
 app.use(express.json());
 app.set("trust proxy", true);
-app.use("/images", express.static("/app/posts"));
-app.use("/data", express.static("/app/data"));
+app.use(
+  "/images",
+  express.static("/app/posts", { maxAge: "7d", etag: true })
+);
+app.use("/data", express.static("/app/data", { maxAge: "5m", etag: true }));
 
 app.use("/api/posts", postsRouter);
 app.use("/api/post", postRouter);
@@ -36,8 +39,8 @@ app.use("/api/contact", contactRouter);
 // OPTIONS リクエストに対応（Express 5 / path-to-regexp v8 構文）
 app.options("/{*splat}", cors());
 
-ensureTotpTables().catch((err) => {
-  console.error("TOTP テーブルの初期化に失敗しました:", err);
+ensureDatabaseSchema().catch((err) => {
+  console.error("DB スキーマ／インデックスの初期化に失敗しました:", err);
 });
 
 app.listen(3001, "0.0.0.0", () => {
