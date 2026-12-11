@@ -5,37 +5,13 @@ import MobileCategoriesSection from "@/components/mobile/MobileCategoriesSection
 import MobilePostCard from "@/components/mobile/MobilePostCard";
 import MobileProfileSection from "@/components/mobile/MobileProfileSection";
 import MobileTagsSection from "@/components/mobile/MobileTagsSection";
+import { usePostsList } from "@/hooks/usePostsList";
 import "@/styles/mobile/MobileHomePage.css";
-import type { Post } from "@/types/post";
-import { useEffect, useState } from "react";
 
 export default function MobileHomePage() {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(1);
-
-  useEffect(() => {
-    fetch(`/api/posts?page=${page}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("データの取得に失敗しました");
-        }
-        return res.json();
-      })
-      .then((data) => {
-        setPosts(data.posts || []);
-        setTotalPages(data.totalPages || 1);
-      })
-      .catch((err) => {
-        console.error(err);
-        setError("記事の読み込み中にエラーが発生しました。");
-      });
-  }, [page]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [page]);
+  const { posts, error, page, totalPages, setPage } = usePostsList({
+    scrollTarget: "top",
+  });
 
   return (
     <>

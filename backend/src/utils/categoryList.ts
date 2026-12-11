@@ -1,6 +1,6 @@
-import fs from "fs/promises";
-import * as path from "path";
 import { fetchAll } from "../db";
+import { TaxonomyCountRow } from "../types/db";
+import { writeDataJson } from "./jsonExport";
 
 // categories.jsonファイルを作る処理
 export async function createCategories() {
@@ -20,19 +20,6 @@ export async function createCategories() {
     ORDER BY
       a.CATEGORY_ID
   `;
-  const rows = await fetchAll(sql);
-
-  // json形式にパース
-  const jsonData = JSON.stringify(rows, null, 2);
-
-  // 保存先パス
-  const filePath = path.join(__dirname, "../../data/categories.json");
-  console.log(filePath);
-
-  try {
-    await fs.writeFile(filePath, jsonData, "utf-8");
-    console.log("✅ categories.json を出力しました");
-  } catch (err) {
-    console.error("❌ categories.json の出力に失敗しました", err);
-  }
+  const rows = await fetchAll<TaxonomyCountRow>(sql);
+  await writeDataJson("categories.json", rows, "categories.json");
 }

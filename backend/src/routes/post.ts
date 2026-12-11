@@ -3,6 +3,8 @@ import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { execute, fetchAll } from "../db";
+import { PublicPostDetailRow } from "../types/db";
+import { isErrnoException } from "../utils/errors";
 
 const router = express.Router();
 
@@ -55,7 +57,7 @@ router.get(
   `;
 
     try {
-      const postMetaData = await fetchAll(sql, [id]);
+      const postMetaData = await fetchAll<PublicPostDetailRow>(sql, [id]);
 
       if (!postMetaData || postMetaData.length === 0) {
         return res.status(404).json({ error: "記事が見つかりません（DB）" });
@@ -87,7 +89,7 @@ router.get(
       });
     } catch (err) {
       console.error("記事取得エラー:", err);
-      if (err instanceof Error && "code" in err && err.code === "ENOENT") {
+      if (isErrnoException(err) && err.code === "ENOENT") {
         return res
           .status(404)
           .json({ error: "記事ファイルが見つかりません。" });

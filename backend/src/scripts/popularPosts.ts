@@ -1,6 +1,7 @@
-import { fetchAll } from "../db";
 import fs from "fs/promises";
 import * as path from "path";
+import { fetchAll } from "../db";
+import { PopularPostRankRow } from "../types/db";
 
 // 共通関数：ランキング取得
 async function getRanking(period: "daily" | "weekly" | "monthly") {
@@ -34,7 +35,7 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
       10
   `;
 
-  let rows = await fetchAll(sql);
+  let rows = await fetchAll<PopularPostRankRow>(sql);
 
   // 10件以下だった場合、最新のID降順で補填する
   if (rows.length < 10) {
@@ -52,7 +53,7 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
         a.ID DESC
       LIMIT ?
     `;
-    const addRows = await fetchAll(addSql, [limit]);
+    const addRows = await fetchAll<PopularPostRankRow>(addSql, [limit]);
 
     rows = rows.concat(addRows);
   }

@@ -1,15 +1,15 @@
 import express from "express";
-import { fetchAll } from "../db";
+import { fetchAll, SqlParam } from "../db";
+import { RelationPostRow } from "../types/db";
 
 const router = express.Router();
 
 router.get("/", async (req: express.Request, res: express.Response) => {
   const id = req.query.id as string | undefined;
-  const params: any[] = [];
 
   try {
     const postId = id?.trim();
-    let sql = `
+    const sql = `
       SELECT
         a.ID AS id,
         a.TITLE AS title,
@@ -43,8 +43,8 @@ router.get("/", async (req: express.Request, res: express.Response) => {
         a.UPDATE_DATE DESC
       LIMIT 4
     `;
-    params.push(...[postId, postId, postId]);
-    const relationPosts = await fetchAll(sql, params);
+    const params: SqlParam[] = [postId, postId, postId];
+    const relationPosts = await fetchAll<RelationPostRow>(sql, params);
     res.json(relationPosts);
   } catch (error) {
     console.error("DB SELECT error:", error);

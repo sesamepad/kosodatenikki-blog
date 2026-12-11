@@ -1,5 +1,5 @@
+import { adminApi, API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/admin/Thumbnail.css";
-import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -7,13 +7,10 @@ type Props = {
   postId: string | undefined;
 };
 
-const VITE_API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const token = localStorage.getItem("admin_token");
-
 export const PostCoverImage = ({ postId }: Props) => {
   const [imageExists, setImageExists] = useState<boolean | null>(null);
   const [timestamp, setTimestamp] = useState(Date.now());
-  const imageUrl = `${VITE_API_BASE_URL}/images/${String(
+  const imageUrl = `${API_BASE_URL}/images/${String(
     postId
   )}/cover.jpg?${timestamp}`;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -34,9 +31,8 @@ export const PostCoverImage = ({ postId }: Props) => {
   // 画像を消す処理
   const handleRemoveImage = async () => {
     try {
-      await axios.delete(`${VITE_API_BASE_URL}/api/admin/thumbnail`, {
+      await adminApi.delete("/api/admin/thumbnail", {
         params: { id: postId },
-        headers: { Authorization: `Bearer ${token}` },
       });
       setTimestamp(Date.now());
       setImageExists(false);
@@ -55,9 +51,8 @@ export const PostCoverImage = ({ postId }: Props) => {
     formData.append("postId", String(postId));
 
     try {
-      await axios.post(`${VITE_API_BASE_URL}/api/admin/thumbnail`, formData, {
+      await adminApi.post("/api/admin/thumbnail", formData, {
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "multipart/form-data",
         },
       });
