@@ -5,60 +5,16 @@ import MobileCategoriesSection from "@/components/mobile/MobileCategoriesSection
 import MobilePostCard from "@/components/mobile/MobilePostCard";
 import MobileProfileSection from "@/components/mobile/MobileProfileSection";
 import MobileTagsSection from "@/components/mobile/MobileTagsSection";
+import { usePostsList } from "@/hooks/usePostsList";
 import "@/styles/mobile/MobileHomePage.css";
-import type { Post } from "@/types/post";
-import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 export default function MobileCategoryPostsPage() {
   const { categoryName } = useParams<{ categoryName: string }>();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-
-  useEffect(() => {
-    if (!categoryName) return;
-
-    const fetchPosts = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await fetch(
-          `/api/posts?category=${encodeURIComponent(
-            categoryName
-          )}&page=${page}`,
-          {
-            headers: { "Cache-Control": "no-cache" },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("投稿取得失敗");
-        }
-
-        const data = await response.json();
-        setPosts(data.posts || []);
-        setTotalPages(data.totalPages || 1);
-      } catch (err) {
-        if (err instanceof Error) {
-          setError(err.message);
-        } else {
-          setError("予期せぬエラーが発生しました");
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPosts();
-    const targetElement = document.getElementById("set-point");
-    if (targetElement) {
-      targetElement.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [categoryName, page]);
+  const { posts, loading, error, page, totalPages, setPage } = usePostsList({
+    categoryName,
+    scrollTarget: "set-point",
+  });
 
   return (
     <>

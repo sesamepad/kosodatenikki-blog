@@ -5,34 +5,18 @@ import path from "path";
 import removeMarkdown from "remove-markdown";
 import { execute, fetchOne } from "../../db";
 import { verifyToken } from "../../middleware/authMiddleware";
+import { CategoryNameEnRow, EditPostRow } from "../../types/db";
+import {
+  getPostDirPath,
+  getPostImageFilenames,
+  truncateStringToBytes,
+} from "../../utils/postFiles";
 import { createTags } from "../../utils/tagList";
 
 const router = express.Router();
 
-function truncateStringToBytes(str: string, maxBytes: number): string {
-  const encoder = new TextEncoder();
-
-  // 文字単位で確認しながら切り詰める（絵文字対応）
-  let result = "";
-  let totalBytes = 0;
-
-  for (const char of str) {
-    const charBytes = encoder.encode(char).length;
-
-    // この文字を追加するとバイト数を超える場合はここで終了
-    if (totalBytes + charBytes > maxBytes) {
-      break;
-    }
-
-    result += char;
-    totalBytes += charBytes;
-  }
-
-  return result;
-}
-
 router.get("/:id/edit", verifyToken, async (req, res) => {
-  const postId = req.params.id;
+  const postId = String(req.params.id);
 
   try {
     const sql = `
@@ -48,53 +32,32 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
       LEFT JOIN POST_TAGS b
         ON a.ID = b.POST_ID
     `;
-    const post = await fetchOne(sql, [postId]);
+    const post = await fetchOne<EditPostRow>(sql, [postId]);
 
-    if (!post) return res.status(404).json({ error: "記事が見つかりません" });
+    if (!post || post.ID === null) {
+      return res.status(404).json({ error: "記事が見つかりません" });
+    }
 
     // tag_idsを配列に変換
     const tagIds = post.TAG_IDS
-      ? post.TAG_IDS.split(",").map((tag_id: string) => Number(tag_id))
+      ? post.TAG_IDS.split(",").map((tagId) => Number(tagId))
       : [];
 
     // markdown読み込み
-    const baseDir = path.join(__dirname, `../../../posts/${postId}`);
+    const baseDir = getPostDirPath(postId);
     const markdownPath = path.join(baseDir, `${postId}.md`);
     const markdown = fsSync.existsSync(markdownPath)
       ? fsSync.readFileSync(markdownPath, "utf8")
       : "";
 
-    // 画像取得
-    const getImageFilenames = (baseDir: string): string[] => {
-      if (!fsSync.existsSync(baseDir)) {
-        return [];
-      }
-      // 取得対象の拡張子
-      const allowedExtensions = [".png", ".jpg", ".jpeg"];
-      // baseDirの中のファイルを配列取得
-      const files = fsSync.readdirSync(baseDir);
-
-      const imageFiles = files.filter((file) => {
-        // 拡張子取得
-        const ext = path.extname(file).toLowerCase();
-        // 拡張子を除いたファイル名取得
-        const name = path.basename(file, ext).toLowerCase();
-
-        // 指定の拡張子&ファイル名がcover以外でフィルタリング
-        return allowedExtensions.includes(ext) && name !== "cover";
-      });
-
-      return imageFiles;
-    };
-
-    const imageList = getImageFilenames(baseDir);
+    const imageList = getPostImageFilenames(baseDir);
 
     res.json({
       id: post.ID,
       title: post.TITLE,
       category_id: post.CATEGORY_ID,
       tag_ids: tagIds,
-      markdown: markdown,
+      markdown,
       image_paths: imageList,
       update_date: post.UPDATE_DATE,
     });
@@ -110,15 +73,21 @@ router.post("/", verifyToken, async (req, res) => {
   // postsテーブルを追加・更新する
   try {
     // SLUGを取得するためにカテゴリ名を取得する
-    const category_name = await fetchOne(
-      `SELECT NAME_EN FROM CATEGORIES WHERE ID = ?`,
-      [category],
+    const categoryRow = await fetchOne<CategoryNameEnRow>(
+      "SELECT NAME_EN FROM CATEGORIES WHERE ID = ?",
+      [category]
     );
+    if (!categoryRow) {
+      return res.status(400).json({ error: "指定されたカテゴリが見つかりません" });
+    }
+
     const status = process_type === "publish" ? "released" : "draft";
-    const abridgement_main = truncateStringToBytes(
-      removeMarkdown(main_text),
-      300,
+    const slug = `${categoryRow.NAME_EN}/${id}`;
+    const abridgementMain = truncateStringToBytes(
+      removeMarkdown(String(main_text ?? "")),
+      300
     );
+
     const sql = `
       INSERT INTO POSTS(
         ID, CATEGORY_ID, TITLE,
@@ -141,59 +110,62 @@ router.post("/", verifyToken, async (req, res) => {
       id,
       category,
       title,
-      `${category_name.NAME_EN}/${id}`,
-      abridgement_main,
+      slug,
+      abridgementMain,
       status,
       category,
       title,
-      `${category_name.NAME_EN}/${id}`,
-      abridgement_main,
+      slug,
+      abridgementMain,
       status,
     ]);
 
     // タグは削除して入れ直す
-    await execute(`DELETE FROM POST_TAGS WHERE POST_ID= ?`, [id]);
-    for (const tag of tags) {
-      const update_sql = `
+    await execute("DELETE FROM POST_TAGS WHERE POST_ID = ?", [id]);
+    const tagList: number[] = Array.isArray(tags) ? tags : [];
+    for (const tag of tagList) {
+      const updateSql = `
         INSERT INTO POST_TAGS (
           POST_ID, TAG_ID
         ) VALUES (
           ?, ?
         ) ON CONFLICT(POST_ID, TAG_ID) DO NOTHING
       `;
-      await execute(update_sql, [id, tag]);
+      await execute(updateSql, [id, tag]);
     }
 
     // マークダウンの上書きを行う
-    const markdown_path = path.join(__dirname, `../../../posts/${id}/${id}.md`);
-    await fs.mkdir(path.dirname(markdown_path), { recursive: true });
-    await fs.writeFile(markdown_path, main_text, "utf-8");
+    const markdownPath = path.join(getPostDirPath(id), `${id}.md`);
+    await fs.mkdir(path.dirname(markdownPath), { recursive: true });
+    await fs.writeFile(markdownPath, String(main_text ?? ""), "utf-8");
 
     // tags.jsonを作成する処理
-    if (status == "released") {
+    if (status === "released") {
       await createTags();
     }
 
     res.status(200).json({ success: true });
   } catch (error) {
+    console.error("記事保存エラー:", error);
     res.status(500).json({ error: "記事の保存に失敗しました" });
   }
 });
 
 router.delete("/:id", verifyToken, async (req, res) => {
-  const id = req.params.id;
+  const id = String(req.params.id);
 
   try {
     // POST_TAGSテーブルから削除
-    await execute(`DELETE FROM POST_TAGS WHERE POST_ID = ?`, [id]);
+    await execute("DELETE FROM POST_TAGS WHERE POST_ID = ?", [id]);
     // POSTテーブルから削除
-    await execute(`DELETE FROM POSTS WHERE ID = ?`, [id]);
+    await execute("DELETE FROM POSTS WHERE ID = ?", [id]);
     // ディレクトリごと抹消
-    const dirPath = path.join(__dirname, "../../../posts", id);
+    const dirPath = getPostDirPath(id);
     await fs.rm(dirPath, { recursive: true, force: true });
 
     res.status(200).json({ success: true });
   } catch (error) {
+    console.error("記事削除エラー:", error);
     res.status(500).json({ error: "記事の削除に失敗しました" });
   }
 });

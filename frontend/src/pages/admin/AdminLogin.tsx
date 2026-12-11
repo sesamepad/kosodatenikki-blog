@@ -1,11 +1,10 @@
+import { publicApi } from "@/lib/apiClient";
 import "@/styles/admin/AdminLogin.css";
 import type { AdminLoginResponse } from "@/types/totp";
 import axios from "axios";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function AdminLogin() {
   const { login } = useAuth();
@@ -24,13 +23,10 @@ export default function AdminLogin() {
     setError("");
     setSubmitting(true);
     try {
-      const res = await axios.post<AdminLoginResponse>(
-        `${API_BASE_URL}/api/admin/login`,
-        {
-          username,
-          password,
-        }
-      );
+      const res = await publicApi.post<AdminLoginResponse>("/api/admin/login", {
+        username,
+        password,
+      });
 
       if (res.data.mfaRequired && res.data.mfaToken) {
         setMfaToken(res.data.mfaToken);
@@ -69,8 +65,8 @@ export default function AdminLogin() {
     setError("");
     setSubmitting(true);
     try {
-      const res = await axios.post<{ token: string }>(
-        `${API_BASE_URL}/api/admin/login/verify-totp`,
+      const res = await publicApi.post<{ token: string }>(
+        "/api/admin/login/verify-totp",
         {
           mfaToken,
           code: totpCode,

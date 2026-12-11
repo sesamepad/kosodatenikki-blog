@@ -1,12 +1,13 @@
 import express from "express";
-import { fetchAll, fetchOne } from "../db";
+import { fetchAll, fetchOne, SqlParam } from "../db";
+import { CountRow, PublicPostSummaryRow } from "../types/db";
 
 const router = express.Router();
 
 router.get("/", async (req: express.Request, res: express.Response) => {
   const tag = req.query.tag as string | undefined;
   const category = req.query.category as string | undefined;
-  const page = parseInt(req.query.page as string) || 1;
+  const page = parseInt(req.query.page as string, 10) || 1;
   const limit = 20;
   const offset = (page - 1) * limit;
 
@@ -28,30 +29,30 @@ router.get("/", async (req: express.Request, res: express.Response) => {
         WHERE
           STATUS = 'released'
       ) a
-      LEFT JOIN CATEGORIES b 
+      LEFT JOIN CATEGORIES b
         ON a.CATEGORY_ID = b.ID
       LEFT JOIN (
         SELECT
           d.POST_ID,
           GROUP_CONCAT(e.NAME, ',') AS TAGS_NAME
-        FROM 
+        FROM
           POST_TAGS d
-        LEFT JOIN TAGS e 
+        LEFT JOIN TAGS e
           ON d.TAG_ID = e.ID
-        GROUP BY 
+        GROUP BY
           d.POST_ID
-      ) c 
+      ) c
         ON a.ID = c.POST_ID
     `;
 
-    const params: any[] = [];
+    const params: SqlParam[] = [];
 
     if (tag) {
       // タグ絞り込み用のJOINを追加して、特定タグの記事のみ取得
       sql += `
-        INNER JOIN POST_TAGS pt 
+        INNER JOIN POST_TAGS pt
           ON a.ID = pt.POST_ID
-        INNER JOIN TAGS t 
+        INNER JOIN TAGS t
           ON pt.TAG_ID = t.ID
             AND t.NAME = ?
       `;
@@ -67,31 +68,33 @@ router.get("/", async (req: express.Request, res: express.Response) => {
     }
 
     sql += `
-      ORDER BY 
+      ORDER BY
         a.CREATE_DATE DESC
-      LIMIT ? 
+      LIMIT ?
       OFFSET ?
     `;
     params.push(limit, offset);
 
-    const posts = await fetchAll(sql, params);
+    const posts = await fetchAll<PublicPostSummaryRow>(sql, params);
 
     // 総記事数を取得
     let countSql = `
-      SELECT 
-        COUNT(*) AS COUNTA 
-      FROM 
+      SELECT
+        COUNT(*) AS COUNTA
+      FROM
         POSTS a
     `;
+    const countParams: SqlParam[] = [];
+
     if (tag) {
       countSql += `
-        INNER JOIN POST_TAGS pt 
+        INNER JOIN POST_TAGS pt
           ON a.ID = pt.POST_ID
-        INNER JOIN TAGS t 
+        INNER JOIN TAGS t
           ON pt.TAG_ID = t.ID
             AND t.NAME = ?
       `;
-      params.push(tag.trim());
+      countParams.push(tag.trim());
     }
     if (category) {
       countSql += `
@@ -99,12 +102,15 @@ router.get("/", async (req: express.Request, res: express.Response) => {
           ON a.CATEGORY_ID = cate.ID
             AND cate.NAME = ?
       `;
-      params.push(category.trim());
+      countParams.push(category.trim());
     }
+    countSql += `
+      WHERE
+        a.STATUS = 'released'
+    `;
 
-    const countParams: any[] = [];
-    const countResult = await fetchOne(countSql, countParams);
-    const totalPosts = countResult.COUNTA;
+    const countResult = await fetchOne<CountRow>(countSql, countParams);
+    const totalPosts = countResult?.COUNTA ?? 0;
     const totalPages = Math.ceil(totalPosts / limit);
 
     res.json({ posts, totalPages });

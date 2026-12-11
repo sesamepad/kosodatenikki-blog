@@ -1,9 +1,7 @@
+import { adminApi } from "@/lib/apiClient";
 import "@/styles/admin/AdminSidebar.css";
-import axios from "axios";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export default function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false);
@@ -25,13 +23,7 @@ export default function AdminSidebar() {
 
     try {
       // 現在のトークンをブラックリストに登録
-      await axios.post(
-        `${API_BASE_URL}/api/admin/logout`,
-        {}, // ボディは空
-        {
-          headers: { Authorization: `Bearer ${storedToken}` },
-        }
-      );
+      await adminApi.post("/api/admin/logout", {});
 
       // LocalStorageのJWT削除
       localStorage.removeItem("admin_token");

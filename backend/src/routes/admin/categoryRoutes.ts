@@ -1,6 +1,7 @@
 import express from "express";
 import { execute, fetchAll } from "../../db";
 import { verifyToken } from "../../middleware/authMiddleware";
+import { TaxonomyRow } from "../../types/db";
 import { createCategories } from "../../utils/categoryList";
 
 const router = express.Router();
@@ -8,7 +9,9 @@ const router = express.Router();
 // カテゴリ一覧取得
 router.get("/", verifyToken, async (req, res) => {
   try {
-    const rows = await fetchAll("SELECT ID, NAME, NAME_EN FROM CATEGORIES");
+    const rows = await fetchAll<TaxonomyRow>(
+      "SELECT ID, NAME, NAME_EN FROM CATEGORIES"
+    );
     res.json(rows);
   } catch (error) {
     console.error("カテゴリ取得エラー:", error);
@@ -40,7 +43,7 @@ router.post("/", verifyToken, async (req, res) => {
 
 // カテゴリ更新
 router.put("/:id", verifyToken, async (req, res) => {
-  const { id } = req.params;
+  const id = String(req.params.id);
   const { name, name_en } = req.body;
 
   if (!name || !name_en) {
@@ -63,7 +66,7 @@ router.put("/:id", verifyToken, async (req, res) => {
 
 // カテゴリ削除
 router.delete("/:id", verifyToken, async (req, res) => {
-  const { id } = req.params;
+  const id = String(req.params.id);
   try {
     const sql = "DELETE FROM CATEGORIES WHERE ID = ?";
     await execute(sql, [id]);

@@ -1,19 +1,11 @@
+import { adminApi } from "@/lib/apiClient";
 import "@/styles/admin/Dashboard.css";
-import axios from "axios";
+import type { DashboardCounts } from "@/types/admin";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-type Counts = {
-  drafts: number;
-  posts: number;
-  categories: number;
-  tags: number;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function AdminDashboard() {
-  const [counts, setCounts] = useState<Counts>({
+  const [counts, setCounts] = useState<DashboardCounts>({
     drafts: 0,
     posts: 0,
     categories: 0,
@@ -21,18 +13,12 @@ export default function AdminDashboard() {
   });
 
   const navigate = useNavigate();
-  const token = localStorage.getItem("admin_token");
 
   useEffect(() => {
     const fetchCounts = async () => {
       try {
-        const res = await axios.get(
-          `${API_BASE_URL}/api/admin/dashboard-counts`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+        const res = await adminApi.get<DashboardCounts>(
+          "/api/admin/dashboard-counts"
         );
         setCounts(res.data);
       } catch (err) {
@@ -40,7 +26,7 @@ export default function AdminDashboard() {
       }
     };
     fetchCounts();
-  }, [token]);
+  }, []);
 
   return (
     <div className="dashboard-container">

@@ -1,28 +1,30 @@
 import express from "express";
 import { fetchOne } from "../../db";
 import { verifyToken } from "../../middleware/authMiddleware";
+import { CountRow } from "../../types/db";
 
 const router = express.Router();
 
-router.get("/", verifyToken, async (req, res) => {
+router.get("/", verifyToken, async (_req, res) => {
   try {
-    // TODO: 将来は STATUS='draft' などで分ける
-    const drafts = await fetchOne(
-      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS ='draft'"
+    const drafts = await fetchOne<CountRow>(
+      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS = 'draft'"
     );
-    const posts = await fetchOne(
+    const posts = await fetchOne<CountRow>(
       "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS != 'draft'"
     );
-    const categories = await fetchOne(
+    const categories = await fetchOne<CountRow>(
       "SELECT COUNT(*) AS COUNTA FROM CATEGORIES"
     );
-    const tags = await fetchOne("SELECT COUNT(*) AS COUNTA FROM TAGS");
+    const tags = await fetchOne<CountRow>(
+      "SELECT COUNT(*) AS COUNTA FROM TAGS"
+    );
 
     res.json({
-      drafts: drafts.COUNTA,
-      posts: posts.COUNTA,
-      categories: categories.COUNTA,
-      tags: tags.COUNTA,
+      drafts: drafts?.COUNTA ?? 0,
+      posts: posts?.COUNTA ?? 0,
+      categories: categories?.COUNTA ?? 0,
+      tags: tags?.COUNTA ?? 0,
     });
   } catch (error) {
     console.error("件数取得エラー:", error);

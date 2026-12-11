@@ -1,22 +1,16 @@
 import Pagination from "@/components/common/Pagination";
+import { adminApi } from "@/lib/apiClient";
 import "@/styles/admin/ManagePosts.css";
-import axios from "axios";
+import type { AdminPostSummary } from "@/types/admin";
 import { useEffect, useState } from "react";
 
-type Post = {
-  ID: number;
-  CATEGORY: string;
-  TITLE: string;
-  CREATE_DATE: string;
-  UPDATE_DATE: string;
-  STATUS: boolean;
+type AdminPostsResponse = {
+  posts: AdminPostSummary[];
+  totalPages: number;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function AdminPostList() {
-  const token = localStorage.getItem("admin_token");
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<AdminPostSummary[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState<number>(1);
 
@@ -24,15 +18,12 @@ export default function AdminPostList() {
   useEffect(() => {
     const getPosts = async () => {
       try {
-        const response = await axios.get(
-          `${API_BASE_URL}/api/admin/posts?page=${currentPage}`,
+        const response = await adminApi.get<AdminPostsResponse>(
+          "/api/admin/posts",
           {
             params: {
               page: currentPage,
               limit: 20,
-            },
-            headers: {
-              Authorization: `Bearer ${token}`,
             },
           }
         );
@@ -43,20 +34,12 @@ export default function AdminPostList() {
       }
     };
     getPosts();
-  }, [currentPage, token]);
+  }, [currentPage]);
 
   // 公開⇔非公開の切り替え
   const handleTogglePublish = async (id: number, current: boolean) => {
     try {
-      await axios.put(
-        `${API_BASE_URL}/api/admin/posts/${id}`,
-        { isPublished: !current },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      await adminApi.put(`/api/admin/posts/${id}`, { isPublished: !current });
       setPosts((prev) =>
         prev.map((post) =>
           post.ID === id ? { ...post, STATUS: !current } : post
@@ -83,28 +66,33 @@ export default function AdminPostList() {
         </thead>
         <tbody>
           {Array.isArray(posts) &&
-            posts.map((post) => (
-              <tr key={post.ID}>
-                <td>{post.ID}</td>
-                <td>{post.CATEGORY}</td>
-                <td>{post.TITLE}</td>
-                <td>{post.CREATE_DATE}</td>
-                <td>{post.UPDATE_DATE}</td>
-                <td>
-                  <label className="toggle-switch">
-                    <input
-                      type="checkbox"
-                      checked={post.STATUS}
-                      onChange={() => handleTogglePublish(post.ID, post.STATUS)}
-                    />
-                    <span className="toggle-slider" />
-                  </label>
-                  <span style={{ marginLeft: "0.5rem" }}>
-                    {post.STATUS ? "公開" : "非公開"}
-                  </span>
-                </td>
-              </tr>
-            ))}
+            posts.map((post) => {
+              const isPublished = Boolean(post.STATUS);
+              return (
+                <tr key={post.ID}>
+                  <td>{post.ID}</td>
+                  <td>{post.CATEGORY}</td>
+                  <td>{post.TITLE}</td>
+                  <td>{post.CREATE_DATE}</td>
+                  <td>{post.UPDATE_DATE}</td>
+                  <td>
+                    <label className="toggle-switch">
+                      <input
+                        type="checkbox"
+                        checked={isPublished}
+                        onChange={() =>
+                          handleTogglePublish(post.ID, isPublished)
+                        }
+                      />
+                      <span className="toggle-slider" />
+                    </label>
+                    <span style={{ marginLeft: "0.5rem" }}>
+                      {isPublished ? "公開" : "非公開"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
         </tbody>
       </table>
 

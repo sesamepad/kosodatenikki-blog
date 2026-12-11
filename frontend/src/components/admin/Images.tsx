@@ -1,5 +1,5 @@
+import { adminApi, API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/admin/Images.css";
-import axios from "axios";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -12,21 +12,16 @@ type ImageItem = {
   url: string;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-const token = localStorage.getItem("admin_token");
-
 export const PostImageGallery = ({ postId }: Props) => {
   const [images, setImages] = useState<ImageItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // 画像一覧取得処理
   const fetchImages = useCallback(async () => {
-    const storedToken = localStorage.getItem("admin_token");
-    if (!storedToken) return;
+    if (!localStorage.getItem("admin_token")) return;
     try {
-      const res = await axios.get(`${API_BASE_URL}/api/admin/images`, {
-        params: { postId }, // 依存に入れる対象
-        headers: { Authorization: `Bearer ${storedToken}` },
+      const res = await adminApi.get<ImageItem[]>("/api/admin/images", {
+        params: { postId },
       });
       const imageList = Array.isArray(res.data) ? res.data : [];
       setImages(imageList);
@@ -38,7 +33,6 @@ export const PostImageGallery = ({ postId }: Props) => {
 
   // 画像一覧取得
   useEffect(() => {
-    if (!token) return;
     fetchImages();
   }, [fetchImages]);
 
@@ -51,13 +45,11 @@ export const PostImageGallery = ({ postId }: Props) => {
     formData.append("image", file);
     formData.append("postId", String(postId));
 
-    const storedToken = localStorage.getItem("admin_token");
-    if (!storedToken) return;
+    if (!localStorage.getItem("admin_token")) return;
 
     try {
-      await axios.post(`${API_BASE_URL}/api/admin/images`, formData, {
+      await adminApi.post("/api/admin/images", formData, {
         headers: {
-          Authorization: `Bearer ${storedToken}`,
           "Content-Type": "multipart/form-data",
         },
       });
@@ -73,13 +65,11 @@ export const PostImageGallery = ({ postId }: Props) => {
 
   // 画像削除
   const handleRemoveImage = async (name: string) => {
-    const storedToken = localStorage.getItem("admin_token");
-    if (!storedToken) return;
+    if (!localStorage.getItem("admin_token")) return;
 
     try {
-      await axios.delete(`${API_BASE_URL}/api/admin/images`, {
+      await adminApi.delete("/api/admin/images", {
         params: { postId, name },
-        headers: { Authorization: `Bearer ${storedToken}` },
       });
 
       // 一覧を再取得

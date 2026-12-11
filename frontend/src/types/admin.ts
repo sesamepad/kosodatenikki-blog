@@ -1,0 +1,37 @@
+export type TaxonomyItem = {
+  ID: number;
+  NAME: string;
+  NAME_EN: string;
+};
+
+export type EditPostResponse = {
+  id: number;
+  title: string;
+  category_id: number | null;
+  tag_ids: number[];
+  markdown: string;
+  image_paths: string[];
+  update_date: string;
+};
+
+export type AdminPostSummary = {
+  ID: number;
+  CATEGORY: string;
+  TITLE: string;
+  CREATE_DATE: string;
+  UPDATE_DATE: string;
+  STATUS: boolean | number;
+};
+
+export type DraftSummary = {
+  ID: number;
+  TITLE: string;
+  UPDATE_DATE: string;
+};
+
+export type DashboardCounts = {
+  drafts: number;
+  posts: number;
+  categories: number;
+  tags: number;
+};

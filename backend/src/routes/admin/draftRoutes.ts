@@ -3,25 +3,27 @@ import fs from "fs/promises";
 import path from "path";
 import { execute, fetchAll } from "../../db";
 import { verifyToken } from "../../middleware/authMiddleware";
+import { DraftListRow } from "../../types/db";
+import { getPostDirPath } from "../../utils/postFiles";
 
 const router = express.Router();
 
 // 下書き記事一覧取得API
-router.get("/", verifyToken, async (req, res) => {
+router.get("/", verifyToken, async (_req, res) => {
   try {
     const sql = `
-      SELECT 
-        ID, 
+      SELECT
+        ID,
         TITLE,
         STRFTIME('%Y/%m/%d', UPDATE_DATE) AS UPDATE_DATE
-      FROM 
+      FROM
         POSTS
       WHERE
-        STATUS = 'draft' 
-      ORDER BY 
+        STATUS = 'draft'
+      ORDER BY
         UPDATE_DATE DESC
     `;
-    const rows = await fetchAll(sql);
+    const rows = await fetchAll<DraftListRow>(sql);
     res.json(rows);
   } catch (error) {
     console.error("下書き記事取得エラー:", error);
@@ -31,28 +33,22 @@ router.get("/", verifyToken, async (req, res) => {
 
 // 下書き記事削除API
 router.delete("/:id", verifyToken, async (req, res) => {
-  const id = req.params.id;
+  const id = String(req.params.id);
   try {
     // DB(POST_TAGS)から削除
-    const postTagsSql = `DELETE FROM POST_TAGS WHERE POST_ID = ?`;
-    await execute(postTagsSql, [id]);
+    await execute("DELETE FROM POST_TAGS WHERE POST_ID = ?", [id]);
 
     // DB(POSTS)から削除
-    const PostSql = `DELETE FROM POSTS WHERE ID = ?`;
-    await execute(PostSql, [id]);
-    res.json({ message: "削除成功" });
+    await execute("DELETE FROM POSTS WHERE ID = ?", [id]);
 
-    // ファイルシステムの削除処理
-    const backendPath = path.join(__dirname, `../../../posts/${id}/${id}.md`);
-    const deleteDir = async (dirPath: string) => {
-      try {
-        await fs.rm(dirPath, { recursive: true, force: true });
-        console.log(`ファイル削除成功: ${dirPath}`);
-      } catch (err) {
-        console.warn(`ファイル削除失敗: ${dirPath}`, err);
-      }
-    };
-    deleteDir(backendPath);
+    // ファイルシステムの削除処理（ファイル不存在でもエラーにしない）
+    const markdownPath = path.join(getPostDirPath(id), `${id}.md`);
+    try {
+      await fs.rm(markdownPath, { recursive: true, force: true });
+      console.log(`ファイル削除成功: ${markdownPath}`);
+    } catch (err) {
+      console.warn(`ファイル削除失敗: ${markdownPath}`, err);
+    }
 
     res.json({ message: "削除成功" });
   } catch (error) {

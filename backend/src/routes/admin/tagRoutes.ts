@@ -1,6 +1,7 @@
 import express from "express";
 import { execute, fetchAll } from "../../db";
 import { verifyToken } from "../../middleware/authMiddleware";
+import { TaxonomyRow } from "../../types/db";
 import { createTags } from "../../utils/tagList";
 
 const router = express.Router();
@@ -8,7 +9,9 @@ const router = express.Router();
 // タグ一覧取得
 router.get("/", verifyToken, async (req, res) => {
   try {
-    const rows = await fetchAll("SELECT ID, NAME, NAME_EN FROM TAGS");
+    const rows = await fetchAll<TaxonomyRow>(
+      "SELECT ID, NAME, NAME_EN FROM TAGS"
+    );
     res.json(rows);
   } catch (error) {
     console.error("タグ取得エラー:", error);
@@ -40,7 +43,7 @@ router.post("/", verifyToken, async (req, res) => {
 
 // タグ更新
 router.put("/:id", verifyToken, async (req, res) => {
-  const { id } = req.params;
+  const id = String(req.params.id);
   const { name, name_en } = req.body;
 
   if (!name || !name_en) {
@@ -59,7 +62,7 @@ router.put("/:id", verifyToken, async (req, res) => {
 
 // タグ削除
 router.delete("/:id", verifyToken, async (req, res) => {
-  const { id } = req.params;
+  const id = String(req.params.id);
   try {
     const sql = "DELETE FROM TAGS WHERE ID = ?";
     await execute(sql, [id]);
