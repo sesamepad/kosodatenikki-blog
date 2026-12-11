@@ -1,5 +1,6 @@
 import express from "express";
 import { fetchAll, fetchOne, SqlParam } from "../db";
+import { ensurePostExcerptColumn } from "../db/migrations";
 import { CountRow, PublicPostSummaryRow } from "../types/db";
 
 const router = express.Router();
@@ -12,6 +13,8 @@ router.get("/", async (req: express.Request, res: express.Response) => {
   const offset = (page - 1) * limit;
 
   try {
+    await ensurePostExcerptColumn();
+
     let filterJoins = "";
     const filterParams: SqlParam[] = [];
 
@@ -44,6 +47,7 @@ router.get("/", async (req: express.Request, res: express.Response) => {
           a.TITLE,
           a.SLUG,
           a.MAIN_TEXT,
+          a.EXCERPT,
           a.CREATE_DATE
         FROM
           POSTS a
@@ -70,7 +74,7 @@ router.get("/", async (req: express.Request, res: express.Response) => {
           WHERE
             d.POST_ID = p.ID
         ) AS TAGS_NAME,
-        p.MAIN_TEXT,
+        COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS MAIN_TEXT,
         STRFTIME('%Y/%m/%d', p.CREATE_DATE) AS CREATE_DATE
       FROM
         paged_posts p

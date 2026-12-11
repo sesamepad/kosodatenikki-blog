@@ -79,13 +79,23 @@
 }
 
 .mobile-post-summary {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: #444;
-  line-height: 1.4;
-  max-height: 3.6em;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-bottom: 12px;
+  margin: 0 0 6px 0;
+}
+
+.mobile-read-more {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #007acc;
+  margin-bottom: 10px;
 }
 
 .mobile-tag-list {
@@ -111,6 +121,9 @@
   .mobile-article-card-meta,
   .mobile-post-summary {
     color: #bbb;
+  }
+  .mobile-read-more {
+    color: #64b5f6;
   }
   .mobile-category-badge,
   .mobile-tag-badge {

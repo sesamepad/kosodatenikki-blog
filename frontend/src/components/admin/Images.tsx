@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   postId: string | undefined;
+  onInsertImage?: (fileName: string) => void;
 };
 
 type ImageItem = {
@@ -12,7 +13,7 @@ type ImageItem = {
   url: string;
 };
 
-export const PostImageGallery = ({ postId }: Props) => {
+export const PostImageGallery = ({ postId, onInsertImage }: Props) => {
   const [images, setImages] = useState<ImageItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -90,6 +91,18 @@ export const PostImageGallery = ({ postId }: Props) => {
               className="image-thumbnail"
             />
             <p className="image-name">{img.name}</p>
+            {onInsertImage && (
+              <button
+                type="button"
+                className="image-insert-button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onInsertImage(img.name);
+                }}
+              >
+                本文へ挿入
+              </button>
+            )}
             <button
               type="button"
               onClick={(e) => {

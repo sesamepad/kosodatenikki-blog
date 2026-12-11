@@ -1,5 +1,6 @@
 import express from "express";
 import { fetchAll, SqlParam } from "../db";
+import { ensurePostExcerptColumn } from "../db/migrations";
 import { RelationPostRow } from "../types/db";
 
 const router = express.Router();
@@ -8,12 +9,14 @@ router.get("/", async (req: express.Request, res: express.Response) => {
   const id = req.query.id as string | undefined;
 
   try {
+    await ensurePostExcerptColumn();
+
     const postId = id?.trim();
     const sql = `
       SELECT
         a.ID AS id,
         a.TITLE AS title,
-        a.MAIN_TEXT AS main_text,
+        COALESCE(NULLIF(TRIM(a.EXCERPT), ''), a.MAIN_TEXT) AS main_text,
         c.NAME AS category_name
       FROM
         POSTS a

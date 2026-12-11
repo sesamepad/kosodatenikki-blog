@@ -2,6 +2,7 @@ import { getDBConnection } from "../db";
 
 let totpTableMigrationPromise: Promise<void> | null = null;
 let performanceIndexesPromise: Promise<void> | null = null;
+let postExcerptColumnPromise: Promise<void> | null = null;
 
 const PERFORMANCE_INDEXES: Array<{ table: string; sql: string }> = [
   {
@@ -97,7 +98,45 @@ export function ensurePerformanceIndexes(): Promise<void> {
   return performanceIndexesPromise;
 }
 
+/**
+ * 既存の POSTS テーブルに EXCERPT カラム（NULL 許容）が存在しない場合のみ安全に追加する。
+ * 既存記事のレコードは EXCERPT = NULL となり、従来の MAIN_TEXT へ自動フォールバックする。
+ */
+export function ensurePostExcerptColumn(): Promise<void> {
+  if (!postExcerptColumnPromise) {
+    postExcerptColumnPromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        const postsTable = db
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'POSTS'"
+          )
+          .get() as { name: string } | undefined;
+
+        if (!postsTable) return;
+
+        const columns = db.prepare("PRAGMA table_info(POSTS)").all() as Array<{
+          name: string;
+        }>;
+        const hasExcerpt = columns.some(
+          (col) => col.name.toUpperCase() === "EXCERPT"
+        );
+
+        if (!hasExcerpt) {
+          db.exec("ALTER TABLE POSTS ADD COLUMN EXCERPT TEXT");
+        }
+      } catch (err) {
+        postExcerptColumnPromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return postExcerptColumnPromise;
+}
+
 export async function ensureDatabaseSchema(): Promise<void> {
   await ensureTotpTables();
+  await ensurePostExcerptColumn();
   await ensurePerformanceIndexes();
 }

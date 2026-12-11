@@ -17,6 +17,7 @@ type PostData = {
   title: string;
   category: string;
   tags: string[];
+  excerpt?: string;
   updateDate: string;
   content: string;
 };
@@ -65,7 +66,7 @@ const PostPage: React.FC = () => {
     <>
       <SEO
         title={data.title}
-        description={String(data.content).slice(0, 120)}
+        description={data.excerpt || String(data.content).slice(0, 120)}
         url={`${API_BASE_URL}/images/${id}/cover.jpg`}
         image={banner}
       />

@@ -69,7 +69,24 @@
   color: #666;
   font-size: 0.95rem;
   line-height: 1.6;
-  margin: 0.4rem 0 0.8rem;
+  margin: 0.4rem 0 0.35rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.post-read-more {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1976d2;
+  margin-bottom: 0.55rem;
+}
+
+.post-card:hover .post-read-more {
+  text-decoration: underline;
 }
 
 /* ----- メタ情報（カテゴリ・タグ） ----- */
@@ -154,6 +171,10 @@
 
   .post-main-text {
     color: #aaa;
+  }
+
+  .post-read-more {
+    color: #64b5f6;
   }
 
   .post-card-meta {

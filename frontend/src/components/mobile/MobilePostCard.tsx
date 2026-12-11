@@ -13,6 +13,12 @@ export default function MobilePostCard({ post }: Props) {
   const tags: string[] = String(post.TAGS_NAME || "")
     .split(",")
     .filter(Boolean);
+  const rawExcerpt = String(post.MAIN_TEXT || "").trim();
+  const excerptChars = [...rawExcerpt];
+  const displayExcerpt =
+    excerptChars.length > 120
+      ? `${excerptChars.slice(0, 120).join("")}…`
+      : rawExcerpt;
 
   return (
     <article className="mobile-article-card">
@@ -49,7 +55,8 @@ export default function MobilePostCard({ post }: Props) {
             </small>
           </div>
           <h2 className="mobile-post-title">{post.TITLE}</h2>
-          <p className="mobile-post-summary">{post.MAIN_TEXT}</p>
+          <p className="mobile-post-summary">{displayExcerpt}</p>
+          <span className="mobile-read-more">続きを読む →</span>
           <div className="mobile-tag-list">
             {Array.isArray(tags) &&
               tags.map((tag) => (
