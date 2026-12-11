@@ -9,7 +9,7 @@
 子育て日記ブログ（`kosodatenikki.jp`）のフルスタック Web アプリケーションです。
 
 - **Frontend**: React 19 + Vite 7 + TypeScript（本番は Nginx で SPA 配信・`/api/` リバースプロキシ）
-- **Backend**: Express 4 + TypeScript + SQLite（ポート `3001`、REST API および管理画面用 API）
+- **Backend**: Express 5 + TypeScript + SQLite（`better-sqlite3`、ポート `3001`、REST API および管理画面用 API）
 - **Scheduler**: `node-cron` による定期バッチ実行コンテナ（アクセスログ集計・人気記事集計・失効トークン削除）
 - **本番運用**: ARM64 環境（`linux/arm64`）上で `docker-compose.yml`（`frontend` / `backend` / `scheduler` / `cloudflared`）により稼働
 
@@ -40,7 +40,8 @@ kosodatenikki-blog/
 │       ├── scripts/            # 定期バッチスクリプト群（accessLogBatch, popularPosts, cleadRevokedTokens）
 │       └── utils/              # 共通ユーティリティ（jws, categoryList, tagList）
 ├── frontend/
-│   ├── Dockerfile              # Node 20 で Vite ビルド -> nginx:alpine で配信
+│   ├── Dockerfile              # Node 22 で Vite ビルド -> nginx:alpine で配信
+│   ├── eslint.config.js        # ESLint 設定（Flat Config）
 │   ├── package.json            # ESM / React 19 / Vite 7 / TypeScript / ESLint 9
 │   ├── vite.config.ts          # Vite 設定（@ -> ./src エイリアス、開発時 /api プロキシ）
 │   ├── tsconfig.json           # Project References（tsconfig.app.json / tsconfig.node.json）
@@ -58,7 +59,6 @@ kosodatenikki-blog/
 │       ├── types/              # 型定義
 │       └── assets/             # 画像・アイコン素材
 ├── docker-compose.yml          # 本番コンテナ構成（frontend, backend, scheduler, cloudflared）
-├── eslint.config.js            # ルート ESLint 設定（Flat Config）
 ├── .editorconfig               # フォーマット規約（space 2, LF, UTF-8）
 └── README.md                   # 本番サーバーへのデプロイ手順
 ```
@@ -110,7 +110,7 @@ cd backend
 npm run build   # tsc（TypeScript コンパイル + 型チェック）
 ```
 
-- 開発サーバー起動確認が必要な場合: `npm run dev`（`ts-node-dev src/index.ts`）
+- 開発サーバー起動確認が必要な場合: `npm run dev`（`tsx watch src/index.ts`）
 
 ### 4.3 テスト実行について
 
@@ -136,8 +136,8 @@ npm run build   # tsc（TypeScript コンパイル + 型チェック）
     - `${DOCKERHUB_USERNAME}/blog-scheduler:latest`（context: `./backend`）
     - `${DOCKERHUB_USERNAME}/blog-frontend:latest`（context: `./frontend`）
 - **Docker イメージ仕様**:
-  - `backend/Dockerfile`: ビルドステージ `node:22.5-bullseye` → 実行ステージ `node:22.5-slim`（`sqlite3` を導入し `src/db/schema.sql` を `dist/db/schema.sql` にコピー、`entrypoint.sh` 経由で起動）。
-  - `frontend/Dockerfile`: ビルドステージ `node:20-alpine` → 実行ステージ `nginx:alpine`（`dist/` を `/usr/share/nginx/html` へ、`nginx/default.conf` を `/etc/nginx/conf.d/default.conf` へ配置）。
+  - `backend/Dockerfile`: ビルドステージ `node:22-bookworm` → 本番依存インストールステージ `node:22-bookworm` → 実行ステージ `node:22-bookworm-slim`（`sqlite3` CLI を導入し `src/db/schema.sql` を `dist/db/schema.sql` にコピー、`entrypoint.sh` 経由で起動）。
+  - `frontend/Dockerfile`: ビルドステージ `node:22-alpine` → 実行ステージ `nginx:alpine`（`dist/` を `/usr/share/nginx/html` へ、`nginx/default.conf` を `/etc/nginx/conf.d/default.conf` へ配置）。
   - `docker-compose.yml` では `backend` と `scheduler` の両方が `sesame830/blog-backend:latest` を利用し、`command` を切り替えて起動します。
 - **本番反映**:
   - 正しい反映順序は **`main` マージ → GitHub Actions による Docker Hub へのイメージ配信完了 → オンプレサーバーでのコンテナ更新** である。

@@ -47,9 +47,9 @@ export default function ContactPage() {
         setEmail("");
         setMessage("");
       }
-    } catch (error: any) {
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.data?.error) {
+        setError(String(error.response.data.error));
       } else {
         setError("送信に失敗しました。");
       }

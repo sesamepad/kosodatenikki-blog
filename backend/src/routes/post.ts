@@ -11,6 +11,7 @@ let skipLogging = false;
 const accessLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 100,
+  validate: { trustProxy: false },
   keyGenerator: (req) => ipKeyGenerator(req.ip || ""),
   handler: (req, res, next) => {
     skipLogging = true;
@@ -26,7 +27,7 @@ router.get(
   "/:id",
   accessLimiter,
   async (req: express.Request, res: express.Response) => {
-    const id = req.params.id.trim();
+    const id = String(req.params.id).trim();
     const filePath = path.resolve(`/app/posts/${id}`, `${id}.md`);
     const sql = `
     SELECT

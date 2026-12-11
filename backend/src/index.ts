@@ -33,8 +33,8 @@ app.use("/api/relation-posts", relationPostsRouter);
 app.use("/api/admin", adminRoutes);
 app.use("/api/contact", contactRouter);
 
-// OPTIONS リクエストに対応
-app.options("*", cors());
+// OPTIONS リクエストに対応（Express 5 / path-to-regexp v8 構文）
+app.options("/{*splat}", cors());
 
 ensureTotpTables().catch((err) => {
   console.error("TOTP テーブルの初期化に失敗しました:", err);

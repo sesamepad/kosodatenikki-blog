@@ -12,7 +12,7 @@ export function ensureTotpTables(): Promise<void> {
     totpTableMigrationPromise = (async () => {
       const db = await getDBConnection();
       try {
-        await db.exec(`
+        db.exec(`
           CREATE TABLE IF NOT EXISTS ADMIN_TOTP_DEVICES (
             ID INTEGER PRIMARY KEY AUTOINCREMENT,
             ADMIN_USER_ID INTEGER NOT NULL,
@@ -31,8 +31,6 @@ export function ensureTotpTables(): Promise<void> {
       } catch (err) {
         totpTableMigrationPromise = null;
         throw err;
-      } finally {
-        await db.close();
       }
     })();
   }

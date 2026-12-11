@@ -1,5 +1,5 @@
 # ====== ビルドステージ ======
-FROM node:22.5-bullseye AS builder
+FROM node:22-bookworm AS builder
 
 # 作業ディレクトリ
 WORKDIR /app
@@ -17,23 +17,29 @@ COPY ./etc ./etc
 # TypeScript ビルド
 RUN npm run build
 
-# ====== 実行ステージ ======
-FROM node:22.5-slim
+# ====== 本番依存インストールステージ ======
+FROM node:22-bookworm AS prod-deps
 
 WORKDIR /app
 
-# 本番依存関係のみインストール
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
-# ビルド成果物と設定だけコピー
+# ====== 実行ステージ ======
+FROM node:22-bookworm-slim
+
+WORKDIR /app
+
+# 本番依存関係とビルド成果物をコピー
+COPY package*.json ./
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/etc ./etc
 
-# sqlite3 をインストール
-RUN apt-get update && apt-get install -y sqlite3 && rm -rf /var/lib/apt/lists/*
+# sqlite3 CLI をインストール（entrypoint.sh の初回 DB 初期化用）
+RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 && rm -rf /var/lib/apt/lists/*
 
-# SQLファイルもコピー（scheduler用）
+# SQLファイルもコピー（scheduler・初回初期化用）
 RUN mkdir -p ./dist/db
 COPY ./src/db/schema.sql ./dist/db/schema.sql
 

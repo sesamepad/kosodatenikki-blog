@@ -7,6 +7,10 @@ declare module "*.module.css" {
   export default classes;
 }
 interface Window {
-  CookieConsent: any;
-  gtag: (...args: any[]) => void;
+  CookieConsent?: {
+    consent?: {
+      given: string[];
+    };
+  };
+  gtag?: (...args: unknown[]) => void;
 }

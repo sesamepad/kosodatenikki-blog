@@ -9,7 +9,7 @@ export type AuthContextType = {
 
 export type JwtPayload = {
   exp?: number;
-  [key: string]: any;
+  [key: string]: unknown;
 };
 
 export type ProtectedRouteProps = {
