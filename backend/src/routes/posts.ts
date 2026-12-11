@@ -12,107 +12,95 @@ router.get("/", async (req: express.Request, res: express.Response) => {
   const offset = (page - 1) * limit;
 
   try {
-    let sql = `
-      SELECT
-        a.ID,
-        a.TITLE,
-        a.SLUG,
-        b.NAME AS CATEGORY_NAME,
-        c.TAGS_NAME,
-        a.MAIN_TEXT,
-        STRFTIME('%Y/%m/%d', a.CREATE_DATE) AS CREATE_DATE
-      FROM (
-        SELECT
-          *
-        FROM
-          POSTS
-        WHERE
-          STATUS = 'released'
-      ) a
-      LEFT JOIN CATEGORIES b
-        ON a.CATEGORY_ID = b.ID
-      LEFT JOIN (
-        SELECT
-          d.POST_ID,
-          GROUP_CONCAT(e.NAME, ',') AS TAGS_NAME
-        FROM
-          POST_TAGS d
-        LEFT JOIN TAGS e
-          ON d.TAG_ID = e.ID
-        GROUP BY
-          d.POST_ID
-      ) c
-        ON a.ID = c.POST_ID
-    `;
-
-    const params: SqlParam[] = [];
+    let filterJoins = "";
+    const filterParams: SqlParam[] = [];
 
     if (tag) {
-      // タグ絞り込み用のJOINを追加して、特定タグの記事のみ取得
-      sql += `
+      filterJoins += `
         INNER JOIN POST_TAGS pt
           ON a.ID = pt.POST_ID
         INNER JOIN TAGS t
           ON pt.TAG_ID = t.ID
             AND t.NAME = ?
       `;
-      params.push(tag.trim());
+      filterParams.push(tag.trim());
     }
 
     if (category) {
-      sql += `
-        WHERE
-          b.NAME = ?
-      `;
-      params.push(category.trim());
-    }
-
-    sql += `
-      ORDER BY
-        a.CREATE_DATE DESC
-      LIMIT ?
-      OFFSET ?
-    `;
-    params.push(limit, offset);
-
-    const posts = await fetchAll<PublicPostSummaryRow>(sql, params);
-
-    // 総記事数を取得
-    let countSql = `
-      SELECT
-        COUNT(*) AS COUNTA
-      FROM
-        POSTS a
-    `;
-    const countParams: SqlParam[] = [];
-
-    if (tag) {
-      countSql += `
-        INNER JOIN POST_TAGS pt
-          ON a.ID = pt.POST_ID
-        INNER JOIN TAGS t
-          ON pt.TAG_ID = t.ID
-            AND t.NAME = ?
-      `;
-      countParams.push(tag.trim());
-    }
-    if (category) {
-      countSql += `
+      filterJoins += `
         INNER JOIN CATEGORIES cate
           ON a.CATEGORY_ID = cate.ID
             AND cate.NAME = ?
       `;
-      countParams.push(category.trim());
+      filterParams.push(category.trim());
     }
-    countSql += `
+
+    // 先にインデックスを活用して対象20件のみ絞り込み、タグ集約は20件分だけ実行する
+    const sql = `
+      WITH paged_posts AS (
+        SELECT
+          a.ID,
+          a.CATEGORY_ID,
+          a.TITLE,
+          a.SLUG,
+          a.MAIN_TEXT,
+          a.CREATE_DATE
+        FROM
+          POSTS a
+        ${filterJoins}
+        WHERE
+          a.STATUS = 'released'
+        ORDER BY
+          a.CREATE_DATE DESC
+        LIMIT ?
+        OFFSET ?
+      )
+      SELECT
+        p.ID,
+        p.TITLE,
+        p.SLUG,
+        b.NAME AS CATEGORY_NAME,
+        (
+          SELECT
+            GROUP_CONCAT(e.NAME, ',')
+          FROM
+            POST_TAGS d
+          JOIN TAGS e
+            ON d.TAG_ID = e.ID
+          WHERE
+            d.POST_ID = p.ID
+        ) AS TAGS_NAME,
+        p.MAIN_TEXT,
+        STRFTIME('%Y/%m/%d', p.CREATE_DATE) AS CREATE_DATE
+      FROM
+        paged_posts p
+      LEFT JOIN CATEGORIES b
+        ON p.CATEGORY_ID = b.ID
+      ORDER BY
+        p.CREATE_DATE DESC
+    `;
+
+    const posts = await fetchAll<PublicPostSummaryRow>(sql, [
+      ...filterParams,
+      limit,
+      offset,
+    ]);
+
+    const countSql = `
+      SELECT
+        COUNT(*) AS COUNTA
+      FROM
+        POSTS a
+      ${filterJoins}
       WHERE
         a.STATUS = 'released'
     `;
 
-    const countResult = await fetchOne<CountRow>(countSql, countParams);
+    const countResult = await fetchOne<CountRow>(countSql, filterParams);
     const totalPosts = countResult?.COUNTA ?? 0;
     const totalPages = Math.ceil(totalPosts / limit);
 
+    res.set("Cache-Control", "public, max-age=60");
     res.json({ posts, totalPages });
   } catch (err) {
     console.error("DB SELECT error:", err);

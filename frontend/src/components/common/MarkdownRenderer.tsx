@@ -1,9 +1,10 @@
 import { API_BASE_URL } from "@/lib/apiClient";
 import type { CodeProps } from "@/types/react-markdown";
+import { lazy, Suspense } from "react";
 import ReactMarkdown from "react-markdown";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
 import remarkGfm from "remark-gfm";
+
+const CodeBlock = lazy(() => import("@/components/common/CodeBlock"));
 
 type MarkdownRendererProps = {
   content: string;
@@ -22,17 +23,21 @@ export default function MarkdownRenderer({
       components={{
         code({ inline, className, children, ...props }: CodeProps) {
           const match = /language-(\w+)/.exec(className || "");
-          return !inline && match ? (
-            <SyntaxHighlighter
-              style={oneDark}
-              className="code-block"
-              language={match[1]}
-              PreTag="div"
-              {...props}
-            >
-              {String(children).replace(/\n$/, "")}
-            </SyntaxHighlighter>
-          ) : (
+          if (!inline && match) {
+            const codeText = String(children).replace(/\n$/, "");
+            return (
+              <Suspense
+                fallback={
+                  <pre className="code-block">
+                    <code>{codeText}</code>
+                  </pre>
+                }
+              >
+                <CodeBlock language={match[1]} code={codeText} />
+              </Suspense>
+            );
+          }
+          return (
             <code className={className} {...props}>
               {children}
             </code>
@@ -44,7 +49,14 @@ export default function MarkdownRenderer({
             isLocalImage && postId !== undefined && postId !== null
               ? `${API_BASE_URL}/images/${String(postId)}/${src}`
               : src;
-          return <img src={resolvedSrc} alt={alt} />;
+          return (
+            <img
+              src={resolvedSrc}
+              alt={alt}
+              loading="lazy"
+              decoding="async"
+            />
+          );
         },
       }}
     >

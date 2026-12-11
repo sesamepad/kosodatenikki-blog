@@ -1,10 +1,17 @@
 import banner from "@/assets/banner.png";
 import SEO from "@/components/common/SEO";
-import DesktopPostContent from "@/components/desktop/DesktopPostContent";
-import MobilePostContent from "@/components/mobile/MobilePostContent";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import React, { useEffect, useState } from "react";
+import { API_BASE_URL } from "@/lib/apiClient";
+import type React from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+
+const DesktopPostContent = lazy(
+  () => import("@/components/desktop/DesktopPostContent")
+);
+const MobilePostContent = lazy(
+  () => import("@/components/mobile/MobilePostContent")
+);
 
 type PostData = {
   title: string;
@@ -14,8 +21,6 @@ type PostData = {
   content: string;
 };
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 const PostPage: React.FC = () => {
   const { id } = useParams();
   const [data, setData] = useState<PostData | null>(null);
@@ -24,10 +29,28 @@ const PostPage: React.FC = () => {
   const PostContent = isMobile ? MobilePostContent : DesktopPostContent;
 
   useEffect(() => {
+    let cancelled = false;
+    setError(false);
+
     fetch(`/api/post/${id}`)
-      .then((res) => res.json())
-      .then((data) => setData(data ?? null))
-      .catch(() => setError(true));
+      .then((res) => {
+        if (!res.ok) throw new Error("記事の取得に失敗しました");
+        return res.json();
+      })
+      .then((fetched) => {
+        if (!cancelled) {
+          setData(fetched ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (error) {
@@ -47,14 +70,16 @@ const PostPage: React.FC = () => {
         image={banner}
       />
       <div className="post-wrapper">
-        <PostContent
-          id={id}
-          title={data.title}
-          category={data.category}
-          tags={data.tags}
-          updateDate={data.updateDate}
-          content={data.content}
-        />
+        <Suspense fallback={<div>読み込み中...</div>}>
+          <PostContent
+            id={id}
+            title={data.title}
+            category={data.category}
+            tags={data.tags}
+            updateDate={data.updateDate}
+            content={data.content}
+          />
+        </Suspense>
       </div>
     </>
   );

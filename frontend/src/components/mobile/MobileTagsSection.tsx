@@ -1,31 +1,23 @@
+import { getTagsData, type TagCount } from "@/lib/staticData";
 import "@/styles/mobile/MobileTagsSection.css";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-type Tag = {
-  id: number;
-  name: string;
-  count: number;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function MobileTagsSection() {
-  const [tags, setTags] = useState<Tag[]>([]);
-  useEffect(() => {
-    const fetchTags = async () => {
-      try {
-        const tags = await axios.get(
-          `${API_BASE_URL}/data/tags.json?ts=${Date.now()}`
-        );
-        setTags(tags.data || []);
-      } catch (error) {
-        console.error("カテゴリリストの取得に失敗", error);
-      }
-    };
+  const [tags, setTags] = useState<TagCount[]>([]);
 
-    fetchTags();
+  useEffect(() => {
+    let cancelled = false;
+    getTagsData()
+      .then((data) => {
+        if (!cancelled) setTags(data);
+      })
+      .catch((error) => {
+        console.error("カテゴリリストの取得に失敗", error);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

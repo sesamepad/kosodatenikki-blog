@@ -10,6 +10,7 @@ import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/mobile/MobileMarkdownBody.css";
 import "@/styles/mobile/MobilePostContent.css";
 import type * as React from "react";
+import { useEffect } from "react";
 
 type Props = {
   id: string | undefined;
@@ -30,10 +31,12 @@ const MobilePostContent: React.FC<Props> = ({
 }) => {
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
-  const targetElement = document.getElementById("set-point");
-  if (targetElement) {
-    targetElement.scrollIntoView({ behavior: "smooth" });
-  }
+  useEffect(() => {
+    const targetElement = document.getElementById("set-point");
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [id]);
 
   return (
     <>
@@ -43,6 +46,7 @@ const MobilePostContent: React.FC<Props> = ({
           src={`${API_BASE_URL}/images/${id}/cover.jpg`}
           alt="サムネイル画像"
           className="mobile-post-content-thumbnail"
+          decoding="async"
         />
 
         <MarkdownRenderer content={content} postId={id} />

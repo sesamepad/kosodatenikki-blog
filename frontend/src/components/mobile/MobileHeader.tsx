@@ -1,28 +1,19 @@
 import banner from "@/assets/banner.png";
+import {
+  getCategoriesData,
+  getTagsData,
+  type CategoryCount,
+  type TagCount,
+} from "@/lib/staticData";
 import "@/styles/mobile/MobileHeader.css";
-import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSwipeable } from "react-swipeable";
 
-type Category = {
-  id: number;
-  name: string;
-  count: number;
-};
-
-type Tag = {
-  id: number;
-  name: string;
-  count: number;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function MobileHeader() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [categories, setCategories] = useState<CategoryCount[]>([]);
+  const [tags, setTags] = useState<TagCount[]>([]);
   const [showCategories, setShowCategories] = useState(true);
   const [showTags, setShowTags] = useState(true);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -43,22 +34,21 @@ export default function MobileHeader() {
   });
 
   useEffect(() => {
-    const fetchCateTag = async () => {
-      try {
-        const categories = await axios.get(
-          `${API_BASE_URL}/data/categories.json?ts=${Date.now()}`
-        );
-        const tags = await axios.get(
-          `${API_BASE_URL}/data/tags.json?ts=${Date.now()}`
-        );
-        setCategories(categories.data || []);
-        setTags(tags.data || []);
-      } catch (error) {
+    let cancelled = false;
+    Promise.all([getCategoriesData(), getTagsData()])
+      .then(([catsData, tagsData]) => {
+        if (!cancelled) {
+          setCategories(catsData);
+          setTags(tagsData);
+        }
+      })
+      .catch((error) => {
         console.error("カテゴリ/タグの取得に失敗", error);
-      }
-    };
+      });
 
-    fetchCateTag();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {

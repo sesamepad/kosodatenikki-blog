@@ -1,31 +1,23 @@
+import { getTagsData, type TagCount } from "@/lib/staticData";
 import "@/styles/desktop/SidebarUnified.css";
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-type Tag = {
-  id: number;
-  name: string;
-  count: number;
-};
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 export default function TagListSection() {
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [tags, setTags] = useState<TagCount[]>([]);
 
   useEffect(() => {
-    const fetchTags = async () => {
-      try {
-        const response = await axios.get(
-          `${API_BASE_URL}/data/tags.json?ts=${Date.now()}`
-        );
-        setTags(response.data || []);
-      } catch (error) {
+    let cancelled = false;
+    getTagsData()
+      .then((data) => {
+        if (!cancelled) setTags(data);
+      })
+      .catch((error) => {
         console.error("タグリストの取得に失敗", error);
-      }
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchTags();
   }, []);
 
   return (

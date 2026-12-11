@@ -30,7 +30,9 @@ export async function getDBConnection(): Promise<Database.Database> {
   if (!dbInstance || !dbInstance.open) {
     dbInstance = new Database(DB_PATH);
     dbInstance.pragma("journal_mode = WAL");
+    dbInstance.pragma("synchronous = NORMAL");
     dbInstance.pragma("busy_timeout = 5000");
+    dbInstance.pragma("cache_size = -16000");
   }
   return dbInstance;
 }
