@@ -3,6 +3,7 @@ import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { execute, fetchAll } from "../db";
+import { ensurePostExcerptColumn } from "../db/migrations";
 import { PublicPostDetailRow } from "../types/db";
 import { isErrnoException } from "../utils/errors";
 
@@ -36,6 +37,7 @@ router.get(
       a.TITLE,
       b.NAME AS CATEGORY_NAME,
       c.TAGS_NAME,
+      COALESCE(NULLIF(TRIM(a.EXCERPT), ''), a.MAIN_TEXT) AS EXCERPT,
       STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE
     FROM (
       SELECT * FROM POSTS WHERE ID = ? AND STATUS = 'released'
@@ -57,6 +59,8 @@ router.get(
   `;
 
     try {
+      await ensurePostExcerptColumn();
+
       const postMetaData = await fetchAll<PublicPostDetailRow>(sql, [id]);
 
       if (!postMetaData || postMetaData.length === 0) {
@@ -85,6 +89,7 @@ router.get(
         title: post.TITLE,
         category: post.CATEGORY_NAME,
         tags: post.TAGS_NAME ? post.TAGS_NAME.split(",") : [],
+        excerpt: post.EXCERPT,
         updateDate: post.UPDATE_DATE,
         content,
       });

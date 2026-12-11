@@ -32,6 +32,7 @@ export type PublicPostDetailRow = {
   TITLE: string;
   CATEGORY_NAME: string | null;
   TAGS_NAME: string | null;
+  EXCERPT: string;
   UPDATE_DATE: string;
 };
 
@@ -61,6 +62,7 @@ export type EditPostRow = {
   ID: number | null;
   TITLE: string | null;
   CATEGORY_ID: number | null;
+  EXCERPT: string | null;
   TAG_IDS: string | null;
   UPDATE_DATE: string | null;
 };

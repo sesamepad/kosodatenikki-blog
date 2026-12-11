@@ -13,6 +13,12 @@ export default function DesktopPostCard({ post }: Props) {
   const tags: string[] = String(post.TAGS_NAME || "")
     .split(",")
     .filter(Boolean);
+  const rawExcerpt = String(post.MAIN_TEXT || "").trim();
+  const excerptChars = [...rawExcerpt];
+  const displayExcerpt =
+    excerptChars.length > 120
+      ? `${excerptChars.slice(0, 120).join("")}…`
+      : rawExcerpt;
 
   return (
     <article className="post-card">
@@ -38,7 +44,8 @@ export default function DesktopPostCard({ post }: Props) {
               </span>
             </div>
             <h2 className="post-title">{post.TITLE}</h2>
-            <p className="post-main-text">{post.MAIN_TEXT}</p>
+            <p className="post-main-text">{displayExcerpt}</p>
+            <span className="post-read-more">続きを読む →</span>
 
             <div className="post-card-footer">
               <div className="desktop-tag-list">

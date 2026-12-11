@@ -25,6 +25,7 @@ export default function EditPost() {
         setInitialValues({
           title: post.title,
           categoryId: post.category_id,
+          excerpt: post.excerpt ?? "",
           tags: post.tag_ids,
           markdown: post.markdown,
         });

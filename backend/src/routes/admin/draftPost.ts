@@ -4,6 +4,7 @@ import * as fs from "fs/promises";
 import path from "path";
 import removeMarkdown from "remove-markdown";
 import { execute, fetchOne } from "../../db";
+import { ensurePostExcerptColumn } from "../../db/migrations";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { CategoryNameEnRow, EditPostRow } from "../../types/db";
 import {
@@ -14,16 +15,20 @@ import {
 import { createTags } from "../../utils/tagList";
 
 const router = express.Router();
+const MAX_EXCERPT_LENGTH = 120;
 
 router.get("/:id/edit", verifyToken, async (req, res) => {
   const postId = String(req.params.id);
 
   try {
+    await ensurePostExcerptColumn();
+
     const sql = `
       SELECT
         a.ID AS ID,
         a.TITLE AS TITLE,
         a.CATEGORY_ID AS CATEGORY_ID,
+        a.EXCERPT AS EXCERPT,
         GROUP_CONCAT(b.TAG_ID, ',') AS TAG_IDS,
         STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE
       FROM (
@@ -56,6 +61,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
       id: post.ID,
       title: post.TITLE,
       category_id: post.CATEGORY_ID,
+      excerpt: post.EXCERPT ?? "",
       tag_ids: tagIds,
       markdown,
       image_paths: imageList,
@@ -68,17 +74,36 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
 });
 
 router.post("/", verifyToken, async (req, res) => {
-  const { process_type, id, title, main_text, category, tags } = req.body;
+  const { process_type, id, title, main_text, category, tags, excerpt } =
+    req.body;
+
+  // 抜粋文の正規化・文字数チェック（空文字の場合は NULL にして自動フォールバック）
+  let normalizedExcerpt: string | null = null;
+  if (typeof excerpt === "string") {
+    const trimmed = excerpt.trim();
+    if (trimmed.length > 0) {
+      if ([...trimmed].length > MAX_EXCERPT_LENGTH) {
+        return res.status(400).json({
+          error: `抜粋文は${MAX_EXCERPT_LENGTH}文字以内で入力してください`,
+        });
+      }
+      normalizedExcerpt = trimmed;
+    }
+  }
 
   // postsテーブルを追加・更新する
   try {
+    await ensurePostExcerptColumn();
+
     // SLUGを取得するためにカテゴリ名を取得する
     const categoryRow = await fetchOne<CategoryNameEnRow>(
       "SELECT NAME_EN FROM CATEGORIES WHERE ID = ?",
       [category]
     );
     if (!categoryRow) {
-      return res.status(400).json({ error: "指定されたカテゴリが見つかりません" });
+      return res
+        .status(400)
+        .json({ error: "指定されたカテゴリが見つかりません" });
     }
 
     const status = process_type === "publish" ? "released" : "draft";
@@ -91,11 +116,11 @@ router.post("/", verifyToken, async (req, res) => {
     const sql = `
       INSERT INTO POSTS(
         ID, CATEGORY_ID, TITLE,
-        SLUG, MAIN_TEXT, STATUS,
+        SLUG, MAIN_TEXT, EXCERPT, STATUS,
         CREATE_DATE, UPDATE_DATE
       ) VALUES (
         ?, ?, ?,
-        ?, ?, ?,
+        ?, ?, ?, ?,
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       )
       ON CONFLICT(ID) DO UPDATE SET
@@ -103,6 +128,7 @@ router.post("/", verifyToken, async (req, res) => {
         TITLE = ?,
         SLUG = ?,
         MAIN_TEXT = ?,
+        EXCERPT = ?,
         STATUS = ?,
         UPDATE_DATE = CURRENT_TIMESTAMP
     `;
@@ -112,11 +138,13 @@ router.post("/", verifyToken, async (req, res) => {
       title,
       slug,
       abridgementMain,
+      normalizedExcerpt,
       status,
       category,
       title,
       slug,
       abridgementMain,
+      normalizedExcerpt,
       status,
     ]);
 
