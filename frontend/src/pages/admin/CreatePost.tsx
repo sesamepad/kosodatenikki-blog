@@ -10,7 +10,6 @@ import { useNavigate } from "react-router-dom";
 import Select from "react-select";
 import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
 import remarkGfm from "remark-gfm";
-// @ts-ignore
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 
 type Category = {

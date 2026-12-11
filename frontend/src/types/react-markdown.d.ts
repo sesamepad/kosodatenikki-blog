@@ -1,9 +1,9 @@
 declare module "react-markdown/lib/ast-to-react";
-import { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
-export interface CodeProps {
+export interface CodeProps extends HTMLAttributes<HTMLElement> {
   inline?: boolean;
+  node?: unknown;
   className?: string;
   children?: ReactNode;
-  [key: string]: any;
 }

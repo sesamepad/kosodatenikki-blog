@@ -1,5 +1,3 @@
-import { Helmet } from "react-helmet";
-
 type SEOProps = {
   title: string;
   description: string;
@@ -9,13 +7,12 @@ type SEOProps = {
 
 export default function SEO({ title, description, url, image }: SEOProps) {
   const siteName = "ちゃそママ子育て日記";
-  const pageUrl = url ?? window.location.href;
+  const pageUrl =
+    url ?? (typeof window !== "undefined" ? window.location.href : "");
 
   return (
-    <Helmet>
-      <title>
-        {title} | {siteName}
-      </title>
+    <>
+      <title>{`${title} | ${siteName}`}</title>
       <meta name="description" content={description} />
 
       {/* OGP */}
@@ -33,6 +30,6 @@ export default function SEO({ title, description, url, image }: SEOProps) {
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       {image && <meta name="twitter:image" content={image} />}
-    </Helmet>
+    </>
   );
 }
