@@ -5,6 +5,7 @@ import cors from "cors";
 import express from "express";
 import { ensureDatabaseSchema } from "./db/migrations";
 import adminRoutes from "./routes/admin";
+import checkArticleRouter from "./routes/checkArticle";
 import contactRouter from "./routes/contact";
 import postRouter from "./routes/post";
 import postsRouter from "./routes/posts";
@@ -22,7 +23,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.set("trust proxy", true);
 app.use(
   "/images",
@@ -34,6 +35,7 @@ app.use("/api/posts", postsRouter);
 app.use("/api/post", postRouter);
 app.use("/api/relation-posts", relationPostsRouter);
 app.use("/api/admin", adminRoutes);
+app.use("/api/check-article", checkArticleRouter);
 app.use("/api/contact", contactRouter);
 
 // OPTIONS リクエストに対応（Express 5 / path-to-regexp v8 構文）
