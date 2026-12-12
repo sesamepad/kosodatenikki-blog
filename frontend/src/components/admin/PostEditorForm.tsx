@@ -1,3 +1,4 @@
+import ArticleCheckPanel from "@/components/admin/ArticleCheckPanel";
 import { PostImageGallery } from "@/components/admin/Images";
 import MarkdownToolbar, {
   type EditorViewMode,
@@ -9,6 +10,7 @@ import { adminApi } from "@/lib/apiClient";
 import "@/styles/admin/EditPost.css";
 import "@/styles/common/MarkdownBody.css";
 import type { TaxonomyItem } from "@/types/admin";
+import type { ArticleCheckResult } from "@/types/articleCheck";
 import axios from "axios";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -85,6 +87,12 @@ export default function PostEditorForm({
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  // Gemini AI 記事チェック状態
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResult, setAiResult] = useState<ArticleCheckResult | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
@@ -409,6 +417,56 @@ export default function PostEditorForm({
     markDirty();
   };
 
+  const handleRunAiCheck = async () => {
+    if (aiLoading) return;
+
+    if (!title.trim() && !markdown.trim()) {
+      showNotice(
+        "error",
+        "AIチェックを実行するにはタイトルまたは本文を入力してください。"
+      );
+      return;
+    }
+
+    const selectedCategoryName = categories.find(
+      (cat) => cat.ID === categoryID
+    )?.NAME;
+
+    setAiPanelOpen(true);
+    setAiLoading(true);
+    setAiError(null);
+    setNotice(null);
+
+    try {
+      const response = await adminApi.post<ArticleCheckResult>(
+        "/api/check-article",
+        {
+          title,
+          content: markdown,
+          categoryName: selectedCategoryName,
+        }
+      );
+      setAiResult(response.data);
+    } catch (error) {
+      console.error("AI記事チェックエラー", error);
+      if (axios.isAxiosError(error) && error.response?.data?.message) {
+        setAiError(String(error.response.data.message));
+      } else {
+        setAiError(
+          "AIチェックの実行に失敗しました。時間をおいて再度お試しください。"
+        );
+      }
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleApplyAiExcerpt = (suggestedText: string) => {
+    setExcerpt(sliceUnicode(suggestedText, MAX_EXCERPT_LENGTH));
+    markDirty();
+    showNotice("success", "AI が提案した抜粋文を抜粋欄へ反映しました。");
+  };
+
   const normalizedPostId =
     postId !== null && postId !== undefined ? String(postId) : undefined;
   const canRenderMedia = !requirePostIdForMedia || normalizedPostId !== undefined;
@@ -441,6 +499,15 @@ export default function PostEditorForm({
         </div>
 
         <div className="editor-sticky-actions">
+          <button
+            type="button"
+            className="editor-action-btn btn-ai-check"
+            onClick={handleRunAiCheck}
+            disabled={aiLoading || saving}
+            title="Gemini API で SEO・AdSense・抜粋文をチェック"
+          >
+            {aiLoading ? "AI診断中..." : "✨ AIチェック"}
+          </button>
           <button
             type="button"
             className="editor-action-btn btn-save"
@@ -486,6 +553,18 @@ export default function PostEditorForm({
             ×
           </button>
         </div>
+      )}
+
+      {aiPanelOpen && (
+        <ArticleCheckPanel
+          loading={aiLoading}
+          result={aiResult}
+          error={aiError}
+          appliedExcerpt={excerpt}
+          onApplyExcerpt={handleApplyAiExcerpt}
+          onRecheck={handleRunAiCheck}
+          onClose={() => setAiPanelOpen(false)}
+        />
       )}
 
       <form
