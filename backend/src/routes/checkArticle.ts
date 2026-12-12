@@ -59,6 +59,22 @@ router.post("/", verifyToken, checkArticleLimiter, async (req, res) => {
       return res.status(503).json({ message: error.message });
     }
     console.error("Gemini 記事チェックエラー:", error);
+    const status =
+      typeof error === "object" && error !== null && "status" in error
+        ? Number((error as { status?: unknown }).status)
+        : undefined;
+    if (status === 429) {
+      return res.status(429).json({
+        message:
+          "Gemini API の利用上限（レート制限）に達しました。しばらく時間をおいて再度お試しください。",
+      });
+    }
+    if (status === 404) {
+      return res.status(502).json({
+        message:
+          "指定された Gemini モデルが利用できません。環境変数 GEMINI_MODEL の設定を確認してください。",
+      });
+    }
     return res.status(500).json({
       message:
         "AIチェックの実行中にエラーが発生しました。時間をおいて再度お試しください。",
