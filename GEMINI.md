@@ -167,3 +167,17 @@ npm run build   # tsc（TypeScript コンパイル + 型チェック）
   - `backend/src/scheduler/scheduler.ts` はコンパイル後の `./dist/scripts/*.js` を `exec` で直接呼び出しています（例: `cleadRevokedTokens.js`）。`backend/src/scripts/` のファイル名や出力先を変更する場合は `scheduler.ts` も合わせて更新してください。
 - **機密情報・永続データの取り扱い**:
   - `.env`、`backend/.env.production`、`backend/data/*`、`backend/posts/*`、認証情報（JWT 秘密鍵、SMTP パスワード、Cloudflare 証明書等）は絶対にコミットしないでください（`frontend/.env.production` のみ公開 URL 定義として Git 管理対象です）。
+
+---
+
+## 7. 進捗の記録（必須）
+
+- 作業の区切り（コミット前）に、必ずリポジトリ直下の `STATUS.md` を更新すること。
+  - 進行中: 今やっていることと状態を1行で
+  - 完了（直近）: 終わったこと、検証方法、日付
+  - 次にやること: 優先順に最大5件
+  - 詰まっている点・判断待ち: 論点と選択肢
+- コミットメッセージは「何を・なぜ」が分かる形にすること。
+- 方針判断が必要な論点は、勝手に決めず `STATUS.md` の「判断待ち」に選択肢付きで残すこと。
+- `STATUS.md` には確定した事実だけを書き、推測は「(推測)」と明記すること。
+- 「完了」は検証まで終わったものだけ入れること。古い完了項目は月1回程度で削ること（履歴は Git が持つ）。
