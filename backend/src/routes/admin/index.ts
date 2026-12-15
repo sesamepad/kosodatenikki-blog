@@ -1,5 +1,6 @@
 import express from "express";
 import adminAuthRouter from "./adminAuth";
+import analyticsRouter from "./analytics";
 import categoriesRouter from "./categoryRoutes";
 import createPost from "./createPost";
 import dashboardCounts from "./dashboardCounts";
@@ -17,6 +18,7 @@ const router = express.Router();
 router.use("/login", adminAuthRouter);
 router.use("/totp", totpRoutes);
 router.use("/dashboard-counts", dashboardCounts);
+router.use("/analytics", analyticsRouter);
 router.use("/drafts", draftsRouter);
 router.use("/create-post", createPost);
 router.use("/post", draftPost);

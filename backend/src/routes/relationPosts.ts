@@ -2,6 +2,7 @@ import express from "express";
 import { fetchAll, SqlParam } from "../db";
 import { ensurePostExcerptColumn } from "../db/migrations";
 import { RelationPostRow } from "../types/db";
+import { addDaysToDateString, getJstDateString } from "../utils/analytics";
 
 const router = express.Router();
 
@@ -12,6 +13,7 @@ router.get("/", async (req: express.Request, res: express.Response) => {
     await ensurePostExcerptColumn();
 
     const postId = id?.trim();
+    const sevenDaysAgoJst = addDaysToDateString(getJstDateString(), -7);
     const sql = `
       SELECT
         a.ID AS id,
@@ -35,14 +37,14 @@ router.get("/", async (req: express.Request, res: express.Response) => {
               ACCESS_TOTALS at
             WHERE
               at.POST_ID = a.ID
-              AND at.ACCESS_DATE >= DATE('now', '-7 days')
+              AND at.ACCESS_DATE >= ?
           ),
           0
         ) ASC,
         a.UPDATE_DATE DESC
       LIMIT 4
     `;
-    const params: SqlParam[] = [postId, postId];
+    const params: SqlParam[] = [postId, postId, sevenDaysAgoJst];
     const relationPosts = await fetchAll<RelationPostRow>(sql, params);
     res.set("Cache-Control", "public, max-age=60");
     res.json(relationPosts);

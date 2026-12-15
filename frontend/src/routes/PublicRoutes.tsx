@@ -1,6 +1,7 @@
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { markInternalNavigation } from "@/utils/referrer";
+import { lazy, Suspense, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
 
 const DesktopLayout = lazy(() => import("@/layouts/DesktopLayout"));
 const MobileLayout = lazy(() => import("@/layouts/MobileLayout"));
@@ -26,6 +27,11 @@ const MobileTagPostsPage = lazy(
 
 export default function PublicRoutes() {
   const isMobile = useIsMobile();
+  const location = useLocation();
+
+  useEffect(() => {
+    markInternalNavigation(location.pathname);
+  }, [location.pathname]);
 
   const Layout = isMobile ? MobileLayout : DesktopLayout;
 
