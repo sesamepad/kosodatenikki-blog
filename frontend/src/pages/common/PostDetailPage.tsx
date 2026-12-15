@@ -2,9 +2,10 @@ import banner from "@/assets/banner.png";
 import SEO from "@/components/common/SEO";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { API_BASE_URL } from "@/lib/apiClient";
+import { getPageReferrer } from "@/utils/referrer";
 import type React from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 const DesktopPostContent = lazy(
   () => import("@/components/desktop/DesktopPostContent")
@@ -24,6 +25,7 @@ type PostData = {
 
 const PostPage: React.FC = () => {
   const { id } = useParams();
+  const location = useLocation();
   const [data, setData] = useState<PostData | null>(null);
   const [error, setError] = useState(false);
   const isMobile = useIsMobile();
@@ -33,7 +35,12 @@ const PostPage: React.FC = () => {
     let cancelled = false;
     setError(false);
 
-    fetch(`/api/post/${id}`)
+    const pageReferrer = getPageReferrer(location.pathname);
+    fetch(`/api/post/${id}`, {
+      headers: {
+        "X-Page-Referrer": pageReferrer,
+      },
+    })
       .then((res) => {
         if (!res.ok) throw new Error("記事の取得に失敗しました");
         return res.json();
@@ -52,7 +59,7 @@ const PostPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, location.pathname]);
 
   if (error) {
     return <div>読み込みに失敗しました。</div>;

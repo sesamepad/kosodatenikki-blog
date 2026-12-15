@@ -1,17 +1,27 @@
+import dotenv from "dotenv";
+dotenv.config();
+
 import fs from "fs/promises";
 import * as path from "path";
 import { fetchAll } from "../db";
 import { PopularPostRankRow } from "../types/db";
+import { addDaysToDateString, getJstDateString } from "../utils/analytics";
 
-// 共通関数：ランキング取得
+// 共通関数：ランキング取得（Asia/Tokyo 基準）
 async function getRanking(period: "daily" | "weekly" | "monthly") {
+  const todayJst = getJstDateString();
   let dateCondition = "";
+  let dateParam = "";
+
   if (period === "daily") {
-    dateCondition = `a.ACCESS_DATE = STRFTIME('%Y-%m-%d', DATE('now', '-1 day'))`;
+    dateCondition = "a.ACCESS_DATE = ?";
+    dateParam = addDaysToDateString(todayJst, -1);
   } else if (period === "weekly") {
-    dateCondition = `a.ACCESS_DATE >= STRFTIME('%Y-%m-%d', DATE('now', '-7 day'))`;
+    dateCondition = "a.ACCESS_DATE >= ?";
+    dateParam = addDaysToDateString(todayJst, -7);
   } else {
-    dateCondition = `a.ACCESS_DATE >= STRFTIME('%Y-%m-%d', DATE('now', '-30 day'))`;
+    dateCondition = "a.ACCESS_DATE >= ?";
+    dateParam = addDaysToDateString(todayJst, -30);
   }
 
   const sql = `
@@ -27,6 +37,7 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
       ON b.CATEGORY_ID = c.ID
     WHERE
       ${dateCondition}
+      AND b.STATUS = 'released'
     GROUP BY
       a.POST_ID, b.TITLE, c.NAME
     ORDER BY
@@ -35,11 +46,11 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
       10
   `;
 
-  let rows = await fetchAll<PopularPostRankRow>(sql);
+  let rows = await fetchAll<PopularPostRankRow>(sql, [dateParam]);
 
-  // 10件以下だった場合、最新のID降順で補填する
+  // 10件未満だった場合、重複を避けつつ最新の公開記事ID降順で補填する
   if (rows.length < 10) {
-    const limit = 10 - rows.length;
+    const existingIds = new Set(rows.map((r) => r.ID));
     const addSql = `
       SELECT
         a.ID,
@@ -49,16 +60,22 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
         POSTS a
       JOIN CATEGORIES b
         ON a.CATEGORY_ID = b.ID
+      WHERE
+        a.STATUS = 'released'
       ORDER BY
         a.ID DESC
-      LIMIT ?
+      LIMIT 20
     `;
-    const addRows = await fetchAll<PopularPostRankRow>(addSql, [limit]);
-
-    rows = rows.concat(addRows);
+    const candidates = await fetchAll<PopularPostRankRow>(addSql);
+    for (const candidate of candidates) {
+      if (rows.length >= 10) break;
+      if (!existingIds.has(candidate.ID)) {
+        rows.push(candidate);
+        existingIds.add(candidate.ID);
+      }
+    }
   }
 
-  // 取得した結果を展開
   return rows.map((row, index) => ({
     rank: index + 1,
     id: String(row.ID),
@@ -82,5 +99,6 @@ async function getRanking(period: "daily" | "weekly" | "monthly") {
     console.log("✅ popular_posts.json を出力しました");
   } catch (error) {
     console.error("❌ popular_posts.json の出力に失敗しました:", error);
+    process.exitCode = 1;
   }
 })();

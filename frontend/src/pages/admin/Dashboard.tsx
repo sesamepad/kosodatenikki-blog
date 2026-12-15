@@ -34,6 +34,13 @@ export default function AdminDashboard() {
       <div className="dashboard-grid">
         <div
           className="dashboard-card"
+          onClick={() => navigate("/admin/analytics")}
+        >
+          <h2>📊 アクセス解析</h2>
+          <p>PV・UU・流入元を確認</p>
+        </div>
+        <div
+          className="dashboard-card"
           onClick={() => navigate("/admin/create-post")}
         >
           <h2>📝 新規作成</h2>

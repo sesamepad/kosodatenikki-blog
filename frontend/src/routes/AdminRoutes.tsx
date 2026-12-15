@@ -4,6 +4,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 
 const AdminLogin = lazy(() => import("@/pages/admin/AdminLogin"));
+const Analytics = lazy(() => import("@/pages/admin/Analytics"));
 const CreatePost = lazy(() => import("@/pages/admin/CreatePost"));
 const Dashboard = lazy(() => import("@/pages/admin/Dashboard"));
 const EditPost = lazy(() => import("@/pages/admin/EditPost"));
@@ -27,6 +28,7 @@ export default function AdminRoutes() {
           }
         >
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="analytics" element={<Analytics />} />
           <Route path="create-post" element={<CreatePost />} />
           <Route path="edit-drafts" element={<ManageDrafts />} />
           <Route path="edit-post/:id" element={<EditPost />} />

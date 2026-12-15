@@ -36,3 +36,60 @@ export type DashboardCounts = {
   categories: number;
   tags: number;
 };
+
+export type AnalyticsDays = 7 | 30 | 90 | 365;
+
+export type AnalyticsDeviceType = "mobile" | "tablet" | "desktop" | "other";
+
+export type AnalyticsDailyPoint = {
+  date: string;
+  pv: number;
+  uu: number;
+  isProvisional: boolean;
+  isLegacy: boolean;
+};
+
+export type AnalyticsTopPost = {
+  postId: number;
+  title: string;
+  categoryName: string;
+  pv: number;
+  uu: number;
+};
+
+export type AnalyticsReferrer = {
+  host: string;
+  pv: number;
+  uu: number;
+  ratio: number;
+};
+
+export type AnalyticsDevice = {
+  deviceType: AnalyticsDeviceType;
+  pv: number;
+  uu: number;
+  ratio: number;
+};
+
+export type AnalyticsResponse = {
+  range: {
+    days: AnalyticsDays;
+    startDate: string;
+    endDate: string;
+    timezone: string;
+  };
+  summary: {
+    totalPv: number;
+    totalUu: number;
+    avgDailyPv: number;
+    avgDailyUu: number;
+    todayPv: number;
+    todayUu: number;
+    pvPerUu: number;
+  };
+  daily: AnalyticsDailyPoint[];
+  topPosts: AnalyticsTopPost[];
+  referrers: AnalyticsReferrer[];
+  devices: AnalyticsDevice[];
+  hasLegacyFallback: boolean;
+};

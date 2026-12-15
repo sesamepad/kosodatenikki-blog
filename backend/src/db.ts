@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 
-const DB_PATH = "./data/blog.db";
+const DB_PATH = process.env.DB_PATH || "./data/blog.db";
 
 export type SqlParam =
   | string
