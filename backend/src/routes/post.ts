@@ -3,27 +3,33 @@ import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { execute, fetchAll } from "../db";
-import { ensurePostExcerptColumn } from "../db/migrations";
+import {
+  ensureAccessAnalyticsTables,
+  ensurePostExcerptColumn,
+} from "../db/migrations";
+import {
+  detectDeviceType,
+  isBotUserAgent,
+  jstTimestamp,
+  referrerHost,
+  visitorHash,
+} from "../utils/accessAnalytics";
 import { PublicPostDetailRow } from "../types/db";
 import { isErrnoException } from "../utils/errors";
 
 const router = express.Router();
 
-// アクセス制限: IP単位で60秒に1回だけログ記録
-let skipLogging = false;
+// アクセス制限: 同一IPからの大量リクエストはログ記録の対象外にする
 const accessLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 100,
   validate: { trustProxy: false },
   keyGenerator: (req) => ipKeyGenerator(req.ip || ""),
-  handler: (req, res, next) => {
-    skipLogging = true;
+  handler: (_req, res, next) => {
+    res.locals.skipAccessLog = true;
     next();
   },
-  skip: (req) => {
-    const ua = req.headers["user-agent"] || "";
-    return /bot|crawler|spider|slurp|curl|wget/i.test(ua);
-  },
+  skip: (req) => isBotUserAgent(req.headers["user-agent"] || ""),
 });
 
 router.get(
@@ -60,6 +66,7 @@ router.get(
 
     try {
       await ensurePostExcerptColumn();
+      await ensureAccessAnalyticsTables();
 
       const postMetaData = await fetchAll<PublicPostDetailRow>(sql, [id]);
 
@@ -71,18 +78,28 @@ router.get(
 
       const post = postMetaData[0];
 
-      // 問題なく取得できたら、アクセスログを記録する
-      const ipAddress = req.ip;
+      // 問題なく取得できたら、アクセスログを記録する。
+      // ボットとレート制限超過分は計測対象外。生IPアドレスは保存せず、
+      // UU判定用のハッシュだけを残す。
       const userAgent = req.headers["user-agent"] || "";
-
-      const accessSql = `
-        INSERT INTO ACCESS_LOGS_DAILY (
-          POST_ID, USER_AGENT, IP_ADDRESS
-        ) VALUES (
-          ?, ?, ?
-        )
-      `;
-      await execute(accessSql, [id, userAgent, ipAddress]);
+      if (!res.locals.skipAccessLog && !isBotUserAgent(userAgent)) {
+        const accessSql = `
+          INSERT INTO ACCESS_LOGS_DAILY (
+            POST_ID, USER_AGENT, IP_ADDRESS,
+            REFERRER_HOST, DEVICE_TYPE, VISITOR_HASH, ACCESSED_DATE
+          ) VALUES (
+            ?, ?, NULL, ?, ?, ?, ?
+          )
+        `;
+        await execute(accessSql, [
+          id,
+          userAgent,
+          referrerHost(req.headers.referer),
+          detectDeviceType(userAgent),
+          visitorHash(req.ip || "", userAgent),
+          jstTimestamp(),
+        ]);
+      }
 
       res.set("Cache-Control", "no-store");
       return res.json({

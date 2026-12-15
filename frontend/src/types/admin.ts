@@ -36,3 +36,37 @@ export type DashboardCounts = {
   categories: number;
   tags: number;
 };
+
+export type AnalyticsDaily = {
+  date: string;
+  pv: number;
+  uu: number;
+};
+
+export type AnalyticsTopPost = {
+  postId: number;
+  title: string;
+  pv: number;
+  uu: number;
+};
+
+export type AnalyticsBreakdown = {
+  name: string;
+  pv: number;
+  uu: number;
+};
+
+export type AnalyticsResponse = {
+  days: number;
+  startDate: string;
+  endDate: string;
+  totals: {
+    pv: number;
+    uu: number;
+    pvPerDay: number;
+  };
+  daily: AnalyticsDaily[];
+  topPosts: AnalyticsTopPost[];
+  referrers: AnalyticsBreakdown[];
+  devices: AnalyticsBreakdown[];
+};

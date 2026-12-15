@@ -66,6 +66,13 @@ export default function AdminDashboard() {
           <h2>🏷️ タグ管理</h2>
           <p>{counts.tags} 件</p>
         </div>
+        <div
+          className="dashboard-card"
+          onClick={() => navigate("/admin/analytics")}
+        >
+          <h2>📊 アクセス解析</h2>
+          <p>PV・UU・参照元</p>
+        </div>
         <div className="dashboard-card" onClick={() => navigate("/")}>
           <h2>🏠 TOPページへ</h2>
         </div>

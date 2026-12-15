@@ -3,6 +3,7 @@ import { getDBConnection } from "../db";
 let totpTableMigrationPromise: Promise<void> | null = null;
 let performanceIndexesPromise: Promise<void> | null = null;
 let postExcerptColumnPromise: Promise<void> | null = null;
+let accessAnalyticsPromise: Promise<void> | null = null;
 
 const PERFORMANCE_INDEXES: Array<{ table: string; sql: string }> = [
   {
@@ -135,8 +136,95 @@ export function ensurePostExcerptColumn(): Promise<void> {
   return postExcerptColumnPromise;
 }
 
+/**
+ * アクセス解析用の集計テーブルと、ACCESS_LOGS_DAILY への追加カラムを用意する。
+ * 既存データには変更を加えない（追加カラムは NULL 許容）。
+ *
+ * 集計テーブル（いずれも日別・JST）:
+ * - ACCESS_DAILY_SITE: サイト全体の PV / UU
+ * - ACCESS_DAILY_POST: 記事別の PV / UU
+ * - ACCESS_DAILY_REFERRER: 参照元ホスト別の PV / UU
+ * - ACCESS_DAILY_DEVICE: デバイス種別ごとの PV / UU
+ */
+export function ensureAccessAnalyticsTables(): Promise<void> {
+  if (!accessAnalyticsPromise) {
+    accessAnalyticsPromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        db.exec(`
+          CREATE TABLE IF NOT EXISTS ACCESS_DAILY_SITE (
+            ACCESS_DATE TEXT PRIMARY KEY,
+            PV_COUNT INTEGER NOT NULL,
+            UU_COUNT INTEGER NOT NULL
+          );
+
+          CREATE TABLE IF NOT EXISTS ACCESS_DAILY_POST (
+            ACCESS_DATE TEXT NOT NULL,
+            POST_ID INTEGER NOT NULL,
+            PV_COUNT INTEGER NOT NULL,
+            UU_COUNT INTEGER NOT NULL,
+            PRIMARY KEY (ACCESS_DATE, POST_ID)
+          );
+
+          CREATE TABLE IF NOT EXISTS ACCESS_DAILY_REFERRER (
+            ACCESS_DATE TEXT NOT NULL,
+            REFERRER_HOST TEXT NOT NULL,
+            PV_COUNT INTEGER NOT NULL,
+            UU_COUNT INTEGER NOT NULL,
+            PRIMARY KEY (ACCESS_DATE, REFERRER_HOST)
+          );
+
+          CREATE TABLE IF NOT EXISTS ACCESS_DAILY_DEVICE (
+            ACCESS_DATE TEXT NOT NULL,
+            DEVICE_TYPE TEXT NOT NULL,
+            PV_COUNT INTEGER NOT NULL,
+            UU_COUNT INTEGER NOT NULL,
+            PRIMARY KEY (ACCESS_DATE, DEVICE_TYPE)
+          );
+        `);
+
+        const logsTable = db
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ACCESS_LOGS_DAILY'"
+          )
+          .get() as { name: string } | undefined;
+
+        if (logsTable) {
+          const columns = db
+            .prepare("PRAGMA table_info(ACCESS_LOGS_DAILY)")
+            .all() as Array<{ name: string }>;
+          const existing = new Set(
+            columns.map((col) => col.name.toUpperCase())
+          );
+          const additions: Array<[string, string]> = [
+            ["REFERRER_HOST", "TEXT"],
+            ["DEVICE_TYPE", "TEXT"],
+            ["VISITOR_HASH", "TEXT"],
+          ];
+          for (const [name, type] of additions) {
+            if (!existing.has(name)) {
+              db.exec(
+                `ALTER TABLE ACCESS_LOGS_DAILY ADD COLUMN ${name} ${type}`
+              );
+            }
+          }
+          db.exec(
+            "CREATE INDEX IF NOT EXISTS IDX_ACCESS_LOGS_DAILY_DATE ON ACCESS_LOGS_DAILY (ACCESSED_DATE)"
+          );
+        }
+      } catch (err) {
+        accessAnalyticsPromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return accessAnalyticsPromise;
+}
+
 export async function ensureDatabaseSchema(): Promise<void> {
   await ensureTotpTables();
   await ensurePostExcerptColumn();
+  await ensureAccessAnalyticsTables();
   await ensurePerformanceIndexes();
 }
