@@ -1,4 +1,3 @@
-import banner from "@/assets/banner.png";
 import SEO from "@/components/common/SEO";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { API_BASE_URL } from "@/lib/apiClient";
@@ -69,13 +68,18 @@ const PostPage: React.FC = () => {
     return <div>読み込み中...</div>;
   }
 
+  const canonicalUrl = data.category
+    ? `https://kosodatenikki.jp/post/${encodeURIComponent(data.category)}/${id}`
+    : `https://kosodatenikki.jp/post/${id}`;
+
   return (
     <>
       <SEO
         title={data.title}
         description={data.excerpt || String(data.content).slice(0, 120)}
-        url={`${API_BASE_URL}/images/${id}/cover.jpg`}
-        image={banner}
+        url={canonicalUrl}
+        image={`${API_BASE_URL}/images/${id}/cover.jpg`}
+        type="article"
       />
       <div className="post-wrapper">
         <Suspense fallback={<div>読み込み中...</div>}>

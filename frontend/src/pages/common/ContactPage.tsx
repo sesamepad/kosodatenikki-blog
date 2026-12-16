@@ -1,7 +1,9 @@
+import banner from "@/assets/banner.png";
+import SEO from "@/components/common/SEO";
 import "@/styles/common/ContactPage.css";
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -57,45 +59,60 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="contact-container" id="set-point">
-      <h1>お問い合わせ</h1>
-      {submitted ? (
-        <p className="success-message">
-          お問い合わせありがとうございます。内容を受け付けました。
+    <>
+      <SEO
+        title={"お問い合わせ"}
+        description={
+          "ちゃそママ子育て日記へのお問い合わせフォームページです。記事に関するご質問やご連絡はこちらからお送りください。"
+        }
+        url={"https://kosodatenikki.jp/contact"}
+        image={banner}
+      />
+      <div className="contact-container" id="set-point">
+        <h1>お問い合わせ</h1>
+        <p style={{ fontSize: "0.92rem", marginBottom: "1rem" }}>
+          ご入力いただいた個人情報は、お問い合わせへの回答および必要なご連絡のみに使用いたします。詳しくは
+          <Link to="/privacy#set-point">プライバシーポリシー</Link>
+          をご確認ください。
         </p>
-      ) : (
-        <form onSubmit={handleSubmit} className="contact-form">
-          {error && <p className="error-message">{error}</p>}
-          <label>
-            お名前
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="例：山田 太郎"
-            />
-          </label>
-          <label>
-            メールアドレス
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="例：example@example.com"
-            />
-          </label>
-          <label>
-            お問い合わせ内容
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="お問い合わせ内容をご記入ください。"
-              rows={6}
-            />
-          </label>
-          <button type="submit">送信</button>
-        </form>
-      )}
-    </div>
+        {submitted ? (
+          <p className="success-message">
+            お問い合わせありがとうございます。内容を受け付けました。
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} className="contact-form">
+            {error && <p className="error-message">{error}</p>}
+            <label>
+              お名前
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="例：山田 太郎"
+              />
+            </label>
+            <label>
+              メールアドレス
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="例：example@example.com"
+              />
+            </label>
+            <label>
+              お問い合わせ内容
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="お問い合わせ内容をご記入ください。"
+                rows={6}
+              />
+            </label>
+            <button type="submit">送信</button>
+          </form>
+        )}
+      </div>
+    </>
   );
 }

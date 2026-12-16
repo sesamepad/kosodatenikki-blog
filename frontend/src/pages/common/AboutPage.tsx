@@ -22,8 +22,10 @@ export default function AboutPage() {
     <>
       <SEO
         title={"当ブログについて"}
-        description={"子育てや趣味や旅行に関する記事をブログにしています。"}
-        url={""}
+        description={
+          "ちゃそママ子育て日記の運営者プロフィールと、日々の子育て・子連れ旅行・料理レシピなどの発信内容について紹介しています。"
+        }
+        url={"https://kosodatenikki.jp/about"}
         image={banner}
       />
       <div className="about-container" id="set-point">
@@ -49,6 +51,17 @@ export default function AboutPage() {
           <li>おすすめの料理レシピ</li>
         </ul>
         <p>などをお届けしていきます！</p>
+
+        <h2>＜運営者情報＞</h2>
+        <ul>
+          <li>サイト名：ちゃそママ子育て日記</li>
+          <li>運営者：ちゃそママ</li>
+          <li>サイトURL：https://kosodatenikki.jp</li>
+          <li>
+            プライバシーポリシー：
+            <Link to="/privacy#set-point">プライバシーポリシー</Link>
+          </li>
+        </ul>
 
         <h2>＜お問い合わせ・SNS＞</h2>
         <p>

@@ -163,6 +163,18 @@ export default function MobileHeader() {
 
               <li>
                 <Link
+                  to="/about"
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    hamburgerRef.current?.focus();
+                  }}
+                >
+                  当ブログについて
+                </Link>
+              </li>
+
+              <li>
+                <Link
                   to="/contact"
                   onClick={() => {
                     setSidebarOpen(false);
@@ -170,6 +182,18 @@ export default function MobileHeader() {
                   }}
                 >
                   お問い合わせ
+                </Link>
+              </li>
+
+              <li>
+                <Link
+                  to="/privacy"
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    hamburgerRef.current?.focus();
+                  }}
+                >
+                  プライバシーポリシー
                 </Link>
               </li>
             </ul>
