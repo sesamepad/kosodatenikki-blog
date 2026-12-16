@@ -19,7 +19,7 @@ export default function DesktopFooter() {
       </div>
 
       <small className="footer-copy">
-        © 2025 My Blog. All rights reserved.
+        © 2025-2026 ちゃそママ子育て日記. All rights reserved.
       </small>
     </footer>
   );

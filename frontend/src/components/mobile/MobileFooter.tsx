@@ -14,7 +14,9 @@ export default function MobileFooter() {
         <Link to="/privacy">プライバシー</Link>
       </nav>
 
-      <small className="mobile-footer-copy">© 2025 My Blog</small>
+      <small className="mobile-footer-copy">
+        © 2025-2026 ちゃそママ子育て日記
+      </small>
     </footer>
   );
 }

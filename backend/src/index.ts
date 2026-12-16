@@ -10,6 +10,8 @@ import contactRouter from "./routes/contact";
 import postRouter from "./routes/post";
 import postsRouter from "./routes/posts";
 import relationPostsRouter from "./routes/relationPosts";
+import sitemapRouter from "./routes/sitemap";
+import ssrPagesRouter from "./routes/ssrPages";
 
 const app = express();
 
@@ -37,6 +39,8 @@ app.use("/api/relation-posts", relationPostsRouter);
 app.use("/api/admin", adminRoutes);
 app.use("/api/check-article", checkArticleRouter);
 app.use("/api/contact", contactRouter);
+app.use("/sitemap.xml", sitemapRouter);
+app.use("/", ssrPagesRouter);
 
 // OPTIONS リクエストに対応（Express 5 / path-to-regexp v8 構文）
 app.options("/{*splat}", cors());
