@@ -63,6 +63,7 @@ export type EditPostRow = {
   TITLE: string | null;
   CATEGORY_ID: number | null;
   EXCERPT: string | null;
+  STATUS: string | null;
   TAG_IDS: string | null;
   UPDATE_DATE: string | null;
 };

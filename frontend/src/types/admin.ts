@@ -9,6 +9,7 @@ export type EditPostResponse = {
   title: string;
   category_id: number | null;
   excerpt?: string;
+  status?: string;
   tag_ids: number[];
   markdown: string;
   image_paths: string[];

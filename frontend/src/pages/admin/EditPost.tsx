@@ -11,6 +11,7 @@ export default function EditPost() {
   const [initialValues, setInitialValues] = useState<
     PostFormInitialValues | undefined
   >(undefined);
+  const [postStatus, setPostStatus] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (!id) return;
@@ -22,6 +23,7 @@ export default function EditPost() {
           `/api/admin/post/${String(id)}/edit`
         );
         const post = res.data;
+        setPostStatus(post.status ?? "draft");
         setInitialValues({
           title: post.title,
           categoryId: post.category_id,
@@ -39,6 +41,8 @@ export default function EditPost() {
   return (
     <PostEditorForm
       heading="記事編集"
+      mode="edit"
+      postStatus={postStatus}
       postId={id ?? null}
       initialValues={initialValues}
     />

@@ -11,6 +11,19 @@ import "@/styles/admin/EditPost.css";
 import "@/styles/common/MarkdownBody.css";
 import type { TaxonomyItem } from "@/types/admin";
 import type { ArticleCheckResult } from "@/types/articleCheck";
+import {
+  clearEditorAutosave,
+  formatAutosaveDateTime,
+  formatAutosaveTime,
+  getAutosaveStorageKey,
+  hasMeaningfulEditorContent,
+  isSameEditorContent,
+  loadEditorAutosave,
+  NEW_POST_AUTOSAVE_KEY,
+  saveEditorAutosave,
+  type EditorAutosavePayload,
+  type EditorContentSnapshot,
+} from "@/utils/editorAutosave";
 import axios from "axios";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -19,6 +32,8 @@ import Select from "react-select";
 
 const MAX_EXCERPT_LENGTH = 120;
 const CHARS_PER_MINUTE = 500;
+const LOCAL_AUTOSAVE_DEBOUNCE_MS = 2000;
+const SERVER_AUTOSAVE_INTERVAL_MS = 30000;
 
 export type PostFormInitialValues = {
   title: string;
@@ -30,6 +45,8 @@ export type PostFormInitialValues = {
 
 type PostEditorFormProps = {
   heading: string;
+  mode?: "create" | "edit";
+  postStatus?: string;
   postId: string | number | null;
   initialValues?: PostFormInitialValues;
   requirePostIdForMedia?: boolean;
@@ -63,6 +80,8 @@ function formatTime(date: Date): string {
 
 export default function PostEditorForm({
   heading,
+  mode = "edit",
+  postStatus,
   postId,
   initialValues,
   requirePostIdForMedia = false,
@@ -78,11 +97,20 @@ export default function PostEditorForm({
   const [categories, setCategories] = useState<TaxonomyItem[]>([]);
   const [allTags, setAllTags] = useState<TaxonomyItem[]>([]);
 
-  // エディター UX 状態
+  // エディター UX・自動一時保存状態
   const [viewMode, setViewMode] = useState<EditorViewMode>("split");
   const [saving, setSaving] = useState(false);
+  const [autoSaving, setAutoSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [hasSavedToServer, setHasSavedToServer] = useState(mode === "edit");
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [lastSaveSource, setLastSaveSource] = useState<"manual" | "auto" | null>(
+    null
+  );
+  const [localSavedAt, setLocalSavedAt] = useState<string | null>(null);
+  const [serverAutosaveError, setServerAutosaveError] = useState(false);
+  const [pendingRestore, setPendingRestore] =
+    useState<EditorAutosavePayload | null>(null);
   const [notice, setNotice] = useState<{
     type: "success" | "error";
     text: string;
@@ -96,16 +124,56 @@ export default function PostEditorForm({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
+  const editRevisionRef = useRef(0);
+  const savingRef = useRef(false);
+  const autoSavingRef = useRef(false);
+
+  const autosaveKey = getAutosaveStorageKey(mode, postId, hasSavedToServer);
+  const isServerAutosaveEnabled =
+    mode === "create" || postStatus === "draft";
+
+  // 新規作成画面の初回マウント時に未保存バックアップを確認
+  useEffect(() => {
+    if (mode !== "create") return;
+    const saved = loadEditorAutosave(NEW_POST_AUTOSAVE_KEY);
+    if (saved && hasMeaningfulEditorContent(saved)) {
+      setPendingRestore(saved);
+    }
+  }, [mode]);
 
   useEffect(() => {
     if (!initialValues) return;
-    setTitle(initialValues.title);
-    setCategoryID(initialValues.categoryId);
-    setExcerpt(initialValues.excerpt ?? "");
-    setTags(initialValues.tags);
-    setMarkdown(initialValues.markdown);
+    const initialSnapshot: EditorContentSnapshot = {
+      title: initialValues.title,
+      categoryId: initialValues.categoryId,
+      excerpt: initialValues.excerpt ?? "",
+      tags: initialValues.tags,
+      markdown: initialValues.markdown,
+    };
+    setTitle(initialSnapshot.title);
+    setCategoryID(initialSnapshot.categoryId);
+    setExcerpt(initialSnapshot.excerpt);
+    setTags(initialSnapshot.tags);
+    setMarkdown(initialSnapshot.markdown);
     setHasUnsavedChanges(false);
-  }, [initialValues]);
+    setLocalSavedAt(null);
+    setServerAutosaveError(false);
+
+    // 既存記事編集時: サーバー内容より異なるローカル退避データがあれば復元バナーを表示
+    const editKey = getAutosaveStorageKey("edit", postId, true);
+    const saved = loadEditorAutosave(editKey);
+    if (saved) {
+      if (
+        !hasMeaningfulEditorContent(saved) ||
+        isSameEditorContent(saved, initialSnapshot)
+      ) {
+        clearEditorAutosave(editKey);
+        setPendingRestore(null);
+      } else {
+        setPendingRestore(saved);
+      }
+    }
+  }, [initialValues, postId]);
 
   useEffect(() => {
     const fetchMeta = async () => {
@@ -166,17 +234,206 @@ export default function PostEditorForm({
   );
   const previewCardExcerpt = excerpt.trim() || autoFallbackExcerpt;
 
-  const markDirty = () => {
-    setHasUnsavedChanges(true);
+  const latestStateRef = useRef({
+    snapshot: {
+      title,
+      categoryId: categoryID,
+      excerpt,
+      tags,
+      markdown,
+    } as EditorContentSnapshot,
+    hasUnsavedChanges,
+    hasSavedToServer,
+    autosaveKey,
+    pendingRestore,
+    postId,
+    mode,
+    isServerAutosaveEnabled,
+    excerptCharCount,
+  });
+
+  latestStateRef.current = {
+    snapshot: {
+      title,
+      categoryId: categoryID,
+      excerpt,
+      tags,
+      markdown,
+    },
+    hasUnsavedChanges,
+    hasSavedToServer,
+    autosaveKey,
+    pendingRestore,
+    postId,
+    mode,
+    isServerAutosaveEnabled,
+    excerptCharCount,
   };
+
+  const markDirty = useCallback(() => {
+    editRevisionRef.current += 1;
+    setHasUnsavedChanges(true);
+    setServerAutosaveError(false);
+  }, []);
+
+  // ローカル自動退避（入力停止から2秒後に localStorage へ保存）
+  useEffect(() => {
+    if (!hasUnsavedChanges || pendingRestore) return;
+    const snapshot: EditorContentSnapshot = {
+      title,
+      categoryId: categoryID,
+      excerpt,
+      tags,
+      markdown,
+    };
+    if (!hasMeaningfulEditorContent(snapshot)) return;
+
+    const timer = window.setTimeout(() => {
+      const saved = saveEditorAutosave(autosaveKey, snapshot);
+      if (saved) {
+        setLocalSavedAt(formatAutosaveTime(saved.savedAt));
+      }
+    }, LOCAL_AUTOSAVE_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    hasUnsavedChanges,
+    pendingRestore,
+    autosaveKey,
+    title,
+    categoryID,
+    excerpt,
+    tags,
+    markdown,
+  ]);
+
+  // タブ非表示・画面離脱直前にローカル退避を即時フラッシュ（クラッシュ・再起動対策）
+  useEffect(() => {
+    const flushLocalBackup = () => {
+      const state = latestStateRef.current;
+      if (!state.hasUnsavedChanges || state.pendingRestore) return;
+      if (!hasMeaningfulEditorContent(state.snapshot)) return;
+      saveEditorAutosave(state.autosaveKey, state.snapshot);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushLocalBackup();
+      }
+    };
+
+    window.addEventListener("pagehide", flushLocalBackup);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushLocalBackup);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
+  // サーバー定期自動下書き保存（新規作成・下書き記事のみ、変更がある時に30秒ごと）
+  useEffect(() => {
+    const interval = window.setInterval(async () => {
+      const state = latestStateRef.current;
+      if (!state.isServerAutosaveEnabled) return;
+      if (!state.hasUnsavedChanges || state.pendingRestore) return;
+      if (savingRef.current || autoSavingRef.current) return;
+      if (state.postId === null || state.postId === undefined) return;
+      if (!state.snapshot.title.trim() || !state.snapshot.categoryId) return;
+      if (state.excerptCharCount > MAX_EXCERPT_LENGTH) return;
+
+      const targetRevision = editRevisionRef.current;
+      const targetPostId = state.postId;
+      const targetMode = state.mode;
+      const snapshotToSave = { ...state.snapshot };
+
+      autoSavingRef.current = true;
+      setAutoSaving(true);
+
+      try {
+        const response = await adminApi.post<{ success?: boolean }>(
+          "/api/admin/post",
+          {
+            process_type: "draft",
+            id: targetPostId,
+            title: snapshotToSave.title,
+            main_text: String(snapshotToSave.markdown),
+            excerpt: snapshotToSave.excerpt,
+            category: snapshotToSave.categoryId,
+            tags: snapshotToSave.tags,
+          }
+        );
+
+        if (response.status === 200 && response.data?.success) {
+          const savedTime = formatTime(new Date());
+          setLastSavedAt(savedTime);
+          setLastSaveSource("auto");
+          setServerAutosaveError(false);
+
+          const postKey = getAutosaveStorageKey(targetMode, targetPostId, true);
+          if (targetMode === "create") {
+            clearEditorAutosave(NEW_POST_AUTOSAVE_KEY);
+            setHasSavedToServer(true);
+          }
+
+          if (editRevisionRef.current === targetRevision) {
+            setHasUnsavedChanges(false);
+            clearEditorAutosave(postKey);
+            setLocalSavedAt(null);
+          } else {
+            // 通信中に入力が進んだ場合は最新内容を新キーに退避して未保存状態を維持
+            const saved = saveEditorAutosave(
+              postKey,
+              latestStateRef.current.snapshot
+            );
+            if (saved) {
+              setLocalSavedAt(formatAutosaveTime(saved.savedAt));
+            }
+          }
+        } else {
+          setServerAutosaveError(true);
+        }
+      } catch (error) {
+        console.error("自動下書き保存エラー", error);
+        setServerAutosaveError(true);
+      } finally {
+        autoSavingRef.current = false;
+        setAutoSaving(false);
+      }
+    }, SERVER_AUTOSAVE_INTERVAL_MS);
+
+    return () => window.clearInterval(interval);
+  }, []);
 
   const showNotice = (type: "success" | "error", text: string) => {
     setNotice({ type, text });
   };
 
+  const handleRestoreBackup = () => {
+    if (!pendingRestore) return;
+    setTitle(pendingRestore.title);
+    setCategoryID(pendingRestore.categoryId);
+    setExcerpt(pendingRestore.excerpt);
+    setTags(pendingRestore.tags);
+    setMarkdown(pendingRestore.markdown);
+    setPendingRestore(null);
+    editRevisionRef.current += 1;
+    setHasUnsavedChanges(true);
+    setLocalSavedAt(formatAutosaveTime(pendingRestore.savedAt));
+    showNotice("success", "自動保存されていた編集内容を復元しました。");
+  };
+
+  const handleDiscardBackup = () => {
+    clearEditorAutosave(autosaveKey);
+    if (mode === "create") {
+      clearEditorAutosave(NEW_POST_AUTOSAVE_KEY);
+    }
+    setPendingRestore(null);
+    setLocalSavedAt(null);
+  };
+
   const savePost = useCallback(
     async (processType: "publish" | "draft") => {
-      if (saving) return;
+      if (savingRef.current || autoSavingRef.current) return;
 
       if (postId === null || postId === undefined) {
         showNotice("error", "記事IDの取得完了までお待ちください。");
@@ -207,6 +464,8 @@ export default function PostEditorForm({
         }
       }
 
+      const targetRevision = editRevisionRef.current;
+      savingRef.current = true;
       setSaving(true);
       setNotice(null);
 
@@ -226,8 +485,25 @@ export default function PostEditorForm({
 
         if (response.status === 200 && response.data?.success) {
           const savedTime = formatTime(new Date());
-          setHasUnsavedChanges(false);
           setLastSavedAt(savedTime);
+          setLastSaveSource("manual");
+          setServerAutosaveError(false);
+
+          const postKey = getAutosaveStorageKey(mode, postId, true);
+          if (mode === "create") {
+            clearEditorAutosave(NEW_POST_AUTOSAVE_KEY);
+            setHasSavedToServer(true);
+          }
+
+          if (
+            processType === "publish" ||
+            editRevisionRef.current === targetRevision
+          ) {
+            setHasUnsavedChanges(false);
+            clearEditorAutosave(postKey);
+            setLocalSavedAt(null);
+            setPendingRestore(null);
+          }
 
           if (processType === "publish") {
             alert("投稿が完了しました");
@@ -252,11 +528,12 @@ export default function PostEditorForm({
           showNotice("error", "サーバエラーが発生しました。");
         }
       } finally {
+        savingRef.current = false;
         setSaving(false);
       }
     },
     [
-      saving,
+      mode,
       postId,
       title,
       categoryID,
@@ -281,12 +558,13 @@ export default function PostEditorForm({
   }, [savePost]);
 
   const handleDeletePost = async () => {
-    if (!postId || saving) return;
+    if (!postId || savingRef.current || autoSavingRef.current) return;
 
     if (!window.confirm("記事の削除を行いますか？この操作は取り消せません。")) {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       const response = await adminApi.delete<{ success?: boolean }>(
@@ -294,6 +572,10 @@ export default function PostEditorForm({
       );
       if (response.status === 200 && response.data?.success) {
         setHasUnsavedChanges(false);
+        clearEditorAutosave(autosaveKey);
+        if (mode === "create") {
+          clearEditorAutosave(NEW_POST_AUTOSAVE_KEY);
+        }
         alert("削除が完了しました");
         navigate("/admin/edit-drafts");
       } else {
@@ -303,6 +585,7 @@ export default function PostEditorForm({
       console.error("記事削除エラー", error);
       showNotice("error", "サーバエラーが発生しました。");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -318,7 +601,7 @@ export default function PostEditorForm({
       const el = textareaRef.current;
       if (!el) {
         setMarkdown((prev) => `${prev}${prefix}${placeholder}${suffix}`);
-        setHasUnsavedChanges(true);
+        markDirty();
         return;
       }
 
@@ -330,7 +613,7 @@ export default function PostEditorForm({
         markdown.slice(0, start) + prefix + inner + suffix + markdown.slice(end);
 
       setMarkdown(nextValue);
-      setHasUnsavedChanges(true);
+      markDirty();
 
       window.requestAnimationFrame(() => {
         el.focus();
@@ -344,7 +627,7 @@ export default function PostEditorForm({
         }
       });
     },
-    [markdown]
+    [markdown, markDirty]
   );
 
   const handleToolbarAction = (action: MarkdownAction) => {
@@ -471,30 +754,51 @@ export default function PostEditorForm({
     postId !== null && postId !== undefined ? String(postId) : undefined;
   const canRenderMedia = !requirePostIdForMedia || normalizedPostId !== undefined;
 
+  const statusBadge = (() => {
+    if (saving) {
+      return { className: "badge-saving", text: "保存中..." };
+    }
+    if (autoSaving) {
+      return { className: "badge-saving", text: "自動保存中..." };
+    }
+    if (hasUnsavedChanges) {
+      if (serverAutosaveError && localSavedAt) {
+        return {
+          className: "badge-unsaved",
+          text: `⚠ 端末に退避済み (${localSavedAt})・サーバー同期待機中`,
+        };
+      }
+      if (localSavedAt) {
+        return {
+          className: "badge-local",
+          text:
+            !isServerAutosaveEnabled
+              ? `💾 端末に一時退避済み (${localSavedAt})・公開記事は手動反映`
+              : `💾 端末に一時退避済み (${localSavedAt})`,
+        };
+      }
+      return { className: "badge-unsaved", text: "● 未保存の変更あり" };
+    }
+    if (lastSavedAt) {
+      return {
+        className: "badge-saved",
+        text:
+          lastSaveSource === "auto"
+            ? `✓ 自動保存済み (${lastSavedAt})`
+            : `✓ 一時保存済み (${lastSavedAt})`,
+      };
+    }
+    return { className: "badge-idle", text: "編集準備完了" };
+  })();
+
   return (
     <div className="editpost-container">
       {/* 上部スティッキーアクションバー */}
       <header className="editor-sticky-bar">
         <div className="editor-sticky-left">
           <h1>{heading}</h1>
-          <span
-            className={`editor-save-badge ${
-              saving
-                ? "badge-saving"
-                : hasUnsavedChanges
-                  ? "badge-unsaved"
-                  : lastSavedAt
-                    ? "badge-saved"
-                    : "badge-idle"
-            }`}
-          >
-            {saving
-              ? "保存中..."
-              : hasUnsavedChanges
-                ? "● 未保存の変更あり"
-                : lastSavedAt
-                  ? `✓ 一時保存済み (${lastSavedAt})`
-                  : "編集準備完了"}
+          <span className={`editor-save-badge ${statusBadge.className}`}>
+            {statusBadge.text}
           </span>
         </div>
 
@@ -512,7 +816,7 @@ export default function PostEditorForm({
             type="button"
             className="editor-action-btn btn-save"
             onClick={() => savePost("draft")}
-            disabled={saving}
+            disabled={saving || autoSaving}
             title="一時保存 (Ctrl+S)"
           >
             一時保存
@@ -521,7 +825,7 @@ export default function PostEditorForm({
             type="button"
             className="editor-action-btn btn-publish"
             onClick={() => savePost("publish")}
-            disabled={saving}
+            disabled={saving || autoSaving}
           >
             公開する
           </button>
@@ -529,12 +833,44 @@ export default function PostEditorForm({
             type="button"
             className="editor-action-btn btn-delete"
             onClick={handleDeletePost}
-            disabled={saving || !normalizedPostId}
+            disabled={saving || autoSaving || !normalizedPostId}
           >
             削除
           </button>
         </div>
       </header>
+
+      {pendingRestore && (
+        <div className="editor-restore-banner" role="alert">
+          <div className="editor-restore-info">
+            <strong>
+              💾 前回の自動一時保存データが見つかりました（
+              {formatAutosaveDateTime(pendingRestore.savedAt)} 退避）
+            </strong>
+            <span className="editor-restore-meta">
+              タイトル: {pendingRestore.title.trim() || "（未入力）"} ／ 本文:{" "}
+              {[...pendingRestore.markdown].length.toLocaleString()} 文字
+              （復元または破棄するまでこのバックアップを保持します）
+            </span>
+          </div>
+          <div className="editor-restore-actions">
+            <button
+              type="button"
+              className="editor-restore-btn btn-restore-apply"
+              onClick={handleRestoreBackup}
+            >
+              内容を復元する
+            </button>
+            <button
+              type="button"
+              className="editor-restore-btn btn-restore-discard"
+              onClick={handleDiscardBackup}
+            >
+              破棄する
+            </button>
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div
