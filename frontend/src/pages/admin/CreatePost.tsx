@@ -23,6 +23,7 @@ export default function CreatePost() {
   return (
     <PostEditorForm
       heading="新規作成"
+      mode="create"
       postId={id}
       requirePostIdForMedia={true}
     />

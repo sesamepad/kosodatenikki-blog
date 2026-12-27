@@ -29,6 +29,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
         a.TITLE AS TITLE,
         a.CATEGORY_ID AS CATEGORY_ID,
         a.EXCERPT AS EXCERPT,
+        a.STATUS AS STATUS,
         GROUP_CONCAT(b.TAG_ID, ',') AS TAG_IDS,
         STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE
       FROM (
@@ -62,6 +63,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
       title: post.TITLE,
       category_id: post.CATEGORY_ID,
       excerpt: post.EXCERPT ?? "",
+      status: post.STATUS ?? "draft",
       tag_ids: tagIds,
       markdown,
       image_paths: imageList,

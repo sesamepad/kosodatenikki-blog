@@ -1,13 +1,14 @@
 # STATUS
 
-最終更新: 2026-12-16
-現在の目標: 残タスク2件（アクセス解析ダッシュボード、AdSense審査対応）を進められる状態にする。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
+最終更新: 2026-12-28
+現在の目標: 記事エディターの自動一時保存機能追加と AdSense 再申請に向けた最終仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
 
 ## 進行中
-- [ ] Google AdSense 審査通過に向けた対応（Issue #27・PR レビュー・マージ・本番反映・再申請待ち）
+- [ ] エディターの自動一時保存（ブラウザ退避＋下書き定期保存）実装（PR レビュー・マージ待ち）
 
 ## 完了（直近）
-- 2026-12-16 Google AdSense 審査通過に向けたクローラー対策・初期 HTML 注入・ポリシー整備（Issue #27・PR 作成済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、`/robots.txt`（`text/plain`）・`/sitemap.xml`（公開記事 XML）・記事／主要ページの初期 HTML（`title`/`description`/`canonical`/OGP/JSON-LD/本文 HTML・404 応答・XSS エスケープ）を検証、本番公開記事（全21件中16件完了・残り5件は一時503）を読み取り専用 Gemini チェックで点検
+- 2026-12-28 エディターのハイブリッド自動一時保存機能（案A: `localStorage` 2秒退避＋ページ離脱時フラッシュ＋新規/下書きのみ30秒サーバー自動保存＋復元バナー）を実装（PR 作成済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、編集 API の `status` 返却および `editorAutosave` ヘルパー（保存・復元・同一判定・破損データ復旧）を検証
+- 2026-12-16 Google AdSense 審査通過に向けたクローラー対策・初期 HTML 注入・ポリシー整備（Issue #27・PR #28 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、`/robots.txt`（`text/plain`）・`/sitemap.xml`（公開記事 XML）・記事／主要ページの初期 HTML（`title`/`description`/`canonical`/OGP/JSON-LD/本文 HTML・404 応答・XSS エスケープ）を検証、本番公開記事（全21件中16件完了・残り5件は一時503）を読み取り専用 Gemini チェックで点検
 - 2026-12-16 アクセス計測基盤の見直し＋管理画面アクセス解析ダッシュボード実装（Issue #25・PR #26 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での自動マイグレーション・旧/新ログ混在集計・冪等性・保持期間・ボット除外・生IP非保存・`GET /api/admin/analytics` を検証
 - 2026-12-16 進捗同期の仕組みづくり — 本ファイルと `GEMINI.md` の進捗記録ルールを追加（PR #22 マージ済み）、本番デプロイと公開サイト・APIの200応答を確認
 - 2026-12-12 Gemini 記事チェックのデフォルトモデルを gemini-3.5-flash-lite に更新（PR #21 マージ済み）
@@ -17,7 +18,7 @@
 - 2026-12-11 フロントエンド・バックエンドの重複ロジック共通化、型厳格化、既存バグ修正（PR #17 マージ済み）
 
 ## 次にやること（優先順）
-1. Issue #27 PR のレビュー・マージおよび本番反映（明示指示後に Muse 側で実施）
+1. エディター自動一時保存 PR のレビュー・マージおよび本番反映（明示指示後に実施）
 2. 本番反映後、`/robots.txt`・`/sitemap.xml`・記事初期 HTML の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
 3. 記事コンテンツの軽微な品質改善（`#52` の `NISU`→`NICU` 修正、短め記事 `#53`/`#67` の加筆検討、空カテゴリ「料理」の扱い決定）後、伊藤さんが AdSense 管理画面から再申請
 
