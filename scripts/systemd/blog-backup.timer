@@ -1,0 +1,11 @@
+[Unit]
+Description=Run kosodatenikki-blog daily backup at 03:30 JST
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Tokyo
+Persistent=true
+RandomizedDelaySec=5m
+Unit=blog-backup.service
+
+[Install]
+WantedBy=timers.target

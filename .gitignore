@@ -36,3 +36,11 @@ backend/posts/*
 !backend/posts/.gitkeep
 backend/data/*
 !backend/data/.gitkeep
+
+# バックアップ設定・一時ファイル・認証情報
+scripts/backup.env
+rclone.conf
+backup-status.json
+*.tar.gz.enc
+*.key
+.pre-restore-backup-*/
