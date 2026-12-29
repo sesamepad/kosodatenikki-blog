@@ -1,0 +1,14 @@
+[Unit]
+Description=kosodatenikki-blog daily backup to Google Drive
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/env bash /var/www/blog-app/scripts/backup-blog.sh --env-file /etc/blog-backup/backup.env
+StandardOutput=journal
+StandardError=journal
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
