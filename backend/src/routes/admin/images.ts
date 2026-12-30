@@ -3,7 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { isErrnoException } from "../../utils/errors";
-import { imageUpload, saveBufferAsJpeg } from "../../utils/imageUpload";
+import { imageUpload, saveOptimizedPostImage } from "../../utils/imageUpload";
 import { getPostDirPath } from "../../utils/postFiles";
 
 const router = express.Router();
@@ -25,15 +25,24 @@ router.post(
       }
 
       const dirPath = getPostDirPath(postId);
-      const fileName = file.originalname;
-      const filePath = path.join(dirPath, fileName);
-
-      await saveBufferAsJpeg(file.buffer, filePath);
+      const saved = await saveOptimizedPostImage(
+        file.buffer,
+        dirPath,
+        file.originalname
+      );
 
       return res.status(200).json({
         message: "画像を保存しました",
-        name: fileName,
-        url: `images/${postId}/${fileName}`,
+        name: saved.fileName,
+        url: `images/${postId}/${saved.fileName}`,
+        optimization: {
+          originalBytes: saved.originalBytes,
+          savedBytes: saved.savedBytes,
+          width: saved.width,
+          height: saved.height,
+          format: saved.format,
+          fallbackUsed: saved.fallbackUsed,
+        },
       });
     } catch (error) {
       console.error("画像アップロードエラー:", error);
