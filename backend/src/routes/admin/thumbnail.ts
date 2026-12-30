@@ -3,7 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { isErrnoException } from "../../utils/errors";
-import { imageUpload, saveBufferAsJpeg } from "../../utils/imageUpload";
+import { imageUpload, saveOptimizedThumbnail } from "../../utils/imageUpload";
 import { getPostDirPath } from "../../utils/postFiles";
 
 const router = express.Router();
@@ -26,12 +26,21 @@ router.post(
 
       const outputPath = path.join(getPostDirPath(postId), "cover.jpg");
 
-      // Sharpで画像をJPGに変換して保存
-      await saveBufferAsJpeg(file.buffer, outputPath);
+      // EXIF回転反映・メタデータ除去・リサイズ・JPEG最適化して保存（失敗時は元画像フォールバック）
+      const saved = await saveOptimizedThumbnail(file.buffer, outputPath);
 
-      return res
-        .status(200)
-        .json({ message: "画像を保存しました", path: outputPath });
+      return res.status(200).json({
+        message: "画像を保存しました",
+        path: saved.filePath,
+        optimization: {
+          originalBytes: saved.originalBytes,
+          savedBytes: saved.savedBytes,
+          width: saved.width,
+          height: saved.height,
+          format: saved.format,
+          fallbackUsed: saved.fallbackUsed,
+        },
+      });
     } catch (error) {
       console.error("サムネイルアップロードエラー:", error);
       return res

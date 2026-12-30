@@ -44,7 +44,7 @@ export default function MarkdownRenderer({
           );
         },
         img({ src = "", alt }) {
-          const isLocalImage = /^[^/]+\.(jpe?g|png)$/i.test(src);
+          const isLocalImage = /^[^/]+\.(jpe?g|png|gif|webp)$/i.test(src);
           const resolvedSrc =
             isLocalImage && postId !== undefined && postId !== null
               ? `${API_BASE_URL}/images/${String(postId)}/${src}`

@@ -1,7 +1,7 @@
 import fsSync from "fs";
 import path from "path";
 
-const ALLOWED_IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg"];
+const ALLOWED_IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
 export function truncateStringToBytes(str: string, maxBytes: number): string {
   const encoder = new TextEncoder();
