@@ -14,6 +14,9 @@ const DesktopCategoryPostsPage = lazy(
   () => import("@/pages/desktop/DesktopCategoryPostsPage")
 );
 const DesktopHomePage = lazy(() => import("@/pages/desktop/DesktopHomePage"));
+const DesktopSearchPostsPage = lazy(
+  () => import("@/pages/desktop/DesktopSearchPostsPage")
+);
 const DesktopTagPostsPage = lazy(
   () => import("@/pages/desktop/DesktopTagPostsPage")
 );
@@ -21,6 +24,9 @@ const MobileCategoryPostsPage = lazy(
   () => import("@/pages/mobile/MobileCategoryPostsPage")
 );
 const MobileHomePage = lazy(() => import("@/pages/mobile/MobileHomePage"));
+const MobileSearchPostsPage = lazy(
+  () => import("@/pages/mobile/MobileSearchPostsPage")
+);
 const MobileTagPostsPage = lazy(
   () => import("@/pages/mobile/MobileTagPostsPage")
 );
@@ -62,6 +68,16 @@ export default function PublicRoutes() {
                   <MobileCategoryPostsPage />
                 ) : (
                   <DesktopCategoryPostsPage />
+                )
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                isMobile ? (
+                  <MobileSearchPostsPage />
+                ) : (
+                  <DesktopSearchPostsPage />
                 )
               }
             />

@@ -1,0 +1,119 @@
+.search-page-form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1.25rem;
+  max-width: 560px;
+}
+
+.search-page-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  background-color: #ffffff;
+  color: #1e293b;
+}
+
+.search-page-input:focus {
+  outline: none;
+  border-color: #d77b6b;
+  box-shadow: 0 0 0 2px rgba(215, 123, 107, 0.2);
+}
+
+.search-page-submit {
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: 999px;
+  background-color: #d77b6b;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.search-page-submit:hover {
+  background-color: #c26656;
+}
+
+.search-result-meta {
+  margin: 0 0 1rem;
+  font-size: 0.92rem;
+  color: #555555;
+}
+
+.search-empty-box {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.search-empty-box p {
+  margin: 0 0 0.9rem;
+  line-height: 1.6;
+}
+
+.search-category-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.search-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background-color: #ffffff;
+  border: 1px solid #d77b6b;
+  color: #b55949;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.search-category-chip:hover {
+  background-color: #d77b6b;
+  color: #ffffff;
+}
+
+.search-category-count {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .search-page-input {
+    background-color: #1e1e1e;
+    border-color: #4b5563;
+    color: #f3f4f6;
+  }
+
+  .search-result-meta {
+    color: #cbd5e1;
+  }
+
+  .search-empty-box {
+    background-color: #1e1e1e;
+    border-color: #3a3a3a;
+    color: #e5e7eb;
+  }
+
+  .search-category-chip {
+    background-color: #262626;
+    border-color: #f28b74;
+    color: #f28b74;
+  }
+
+  .search-category-chip:hover {
+    background-color: #f28b74;
+    color: #111827;
+  }
+}

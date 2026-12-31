@@ -1,6 +1,7 @@
 import facebook from "@/assets/facebook.svg";
 import line from "@/assets/line.svg";
 import x from "@/assets/x.svg";
+import AdjacentPostNav from "@/components/common/AdjacentPostNav";
 import MarkdownRenderer from "@/components/common/MarkdownRenderer";
 import RelationPosts from "@/components/common/RelationPosts";
 import MobileCategoriesSection from "@/components/mobile/MobileCategoriesSection";
@@ -9,6 +10,7 @@ import MobileTagsSection from "@/components/mobile/MobileTagsSection";
 import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/mobile/MobileMarkdownBody.css";
 import "@/styles/mobile/MobilePostContent.css";
+import type { AdjacentPosts } from "@/types/post";
 import type * as React from "react";
 import { useEffect } from "react";
 
@@ -19,6 +21,7 @@ type Props = {
   tags?: string[];
   updateDate: string;
   content: string;
+  adjacentPosts?: AdjacentPosts;
 };
 
 const MobilePostContent: React.FC<Props> = ({
@@ -28,6 +31,7 @@ const MobilePostContent: React.FC<Props> = ({
   tags = [],
   updateDate,
   content,
+  adjacentPosts,
 }) => {
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
@@ -132,6 +136,7 @@ const MobilePostContent: React.FC<Props> = ({
           </div>
         </div>
       </div>
+      <AdjacentPostNav adjacentPosts={adjacentPosts} />
       <RelationPosts id={String(id)} />
       <MobileProfileSection />
       <MobileCategoriesSection />
