@@ -111,20 +111,151 @@ function renderInlineMarkdown(rawLine: string): string {
   return escaped;
 }
 
+export type TocHeading = {
+  id: string;
+  level: 2 | 3;
+  text: string;
+};
+
+export type BreadcrumbItem = {
+  name: string;
+  url: string;
+};
+
+function stripInlineMarkdownForToc(raw: string): string {
+  return raw
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(\*\*|__|~~|\*|_)/g, "")
+    .replace(/\s+#+\s*$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function matchFenceDelimiter(rawLine: string): { char: string; len: number } | null {
+  const m = rawLine.match(/^ {0,3}(`{3,}|~{3,})/);
+  if (!m) return null;
+  return { char: m[1][0], len: m[1].length };
+}
+
+/**
+ * Markdown 本文から h2 / h3 見出しを抽出し、連番アンカー ID（section-1, section-2, ...）を付与する。
+ * コードブロック（``` / ~~~）および 4 スペース以上のインデント行内の # は除外し、同一見出し文でも ID が衝突しない。
+ */
+export function extractMarkdownToc(markdown: string): TocHeading[] {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const headings: TocHeading[] = [];
+  let activeFence: { char: string; len: number } | null = null;
+  let seq = 0;
+
+  for (const line of lines) {
+    const trimmedRight = line.replace(/\s+$/, "");
+    const fence = matchFenceDelimiter(trimmedRight);
+    if (fence) {
+      if (!activeFence) {
+        activeFence = fence;
+      } else if (
+        activeFence.char === fence.char &&
+        fence.len >= activeFence.len &&
+        trimmedRight.replace(/^ {0,3}/, "").slice(fence.len).trim() === ""
+      ) {
+        activeFence = null;
+      }
+      continue;
+    }
+
+    if (activeFence) continue;
+
+    const headingMatch = trimmedRight.match(/^ {0,3}(#{2,3})\s+(.+?)\s*#*\s*$/);
+    if (!headingMatch) continue;
+
+    const level = headingMatch[1].length as 2 | 3;
+    const text = stripInlineMarkdownForToc(headingMatch[2]);
+    if (!text) continue;
+
+    seq += 1;
+    headings.push({
+      id: `section-${seq}`,
+      level,
+      text,
+    });
+  }
+
+  return headings;
+}
+
+export function renderSsrTocHtml(headings: TocHeading[]): string {
+  if (headings.length < 2) return "";
+  const items = headings
+    .map((h) => {
+      const indent = h.level === 3 ? "margin-left:16px;" : "";
+      return `<li style="${indent}"><a href="#${escapeHtml(h.id)}">${escapeHtml(h.text)}</a></li>`;
+    })
+    .join("\n      ");
+
+  return `<nav aria-label="目次" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;margin:16px 0;">
+    <p style="margin:0 0 8px;font-weight:700;">目次</p>
+    <ol style="margin:0;padding-left:20px;">
+      ${items}
+    </ol>
+  </nav>`;
+}
+
+export function buildBreadcrumbListJsonLd(
+  items: BreadcrumbItem[]
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+}
+
+export function renderSsrBreadcrumbsHtml(items: BreadcrumbItem[]): string {
+  if (items.length === 0) return "";
+  const listItems = items
+    .map((item, idx) => {
+      const isLast = idx === items.length - 1;
+      const sep = idx > 0 ? `<span aria-hidden="true" style="margin:0 6px;color:#94a3b8;">&gt;</span>` : "";
+      if (isLast) {
+        return `<li aria-current="page" style="display:inline;">${sep}<span>${escapeHtml(item.name)}</span></li>`;
+      }
+      let href = item.url;
+      try {
+        const parsed = new URL(item.url);
+        href = `${parsed.pathname}${parsed.search}`;
+      } catch {
+        // 相対 URL のまま使用
+      }
+      return `<li style="display:inline;">${sep}<a href="${escapeHtml(href)}">${escapeHtml(item.name)}</a></li>`;
+    })
+    .join("");
+
+  return `<nav aria-label="パンくずリスト" style="font-size:0.85rem;color:#555;margin-bottom:12px;"><ol style="list-style:none;margin:0;padding:0;">${listItems}</ol></nav>`;
+}
+
 /**
  * 記事 Markdown をクローラー向けの安全なセマンティック HTML に変換する。
- * 記事タイトルが <h1> のため、本文中の # 見出しは <h2>〜<h6> にシフトする。
+ * 記事タイトルが <h1> のため、本文中の # 見出しは <h2>〜<h6> にシフトし、
+ * h2 / h3 には extractMarkdownToc と一致するアンカー ID（section-1, ...）を付与する。
  */
 export function markdownToHtml(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   const blocks: string[] = [];
 
-  let inCodeBlock = false;
+  let activeFence: { char: string; len: number } | null = null;
   let codeLines: string[] = [];
   let paragraphLines: string[] = [];
   let listType: "ul" | "ol" | null = null;
   let listItems: string[] = [];
   let quoteLines: string[] = [];
+  let headingSeq = 0;
 
   const flushParagraph = () => {
     if (paragraphLines.length === 0) return;
@@ -159,26 +290,34 @@ export function markdownToHtml(markdown: string): string {
   };
 
   for (const line of lines) {
-    if (line.trim().startsWith("```")) {
-      flushParagraph();
-      flushList();
-      flushQuote();
-      if (inCodeBlock) {
+    const trimmedRight = line.replace(/\s+$/, "");
+    const trimmed = trimmedRight.trim();
+    const fence = matchFenceDelimiter(trimmedRight);
+    if (fence) {
+      if (!activeFence) {
+        flushParagraph();
+        flushList();
+        flushQuote();
+        activeFence = fence;
+        continue;
+      }
+      if (
+        activeFence.char === fence.char &&
+        fence.len >= activeFence.len &&
+        trimmedRight.replace(/^ {0,3}/, "").slice(fence.len).trim() === ""
+      ) {
         blocks.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
         codeLines = [];
-        inCodeBlock = false;
-      } else {
-        inCodeBlock = true;
+        activeFence = null;
+        continue;
       }
-      continue;
     }
 
-    if (inCodeBlock) {
+    if (activeFence) {
       codeLines.push(line);
       continue;
     }
 
-    const trimmed = line.trim();
     if (!trimmed) {
       flushParagraph();
       flushList();
@@ -195,15 +334,25 @@ export function markdownToHtml(markdown: string): string {
       continue;
     }
 
-    // 見出し
-    const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+    // 見出し（0〜3 スペースのインデントのみ許可し、4 スペース以上のコードブロックは除外）
+    const headingMatch = trimmedRight.match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
     if (headingMatch) {
       flushParagraph();
       flushList();
       flushQuote();
       const rawLevel = headingMatch[1].length;
       const level = Math.min(6, Math.max(2, rawLevel === 1 ? 2 : rawLevel));
-      blocks.push(`<h${level}>${renderInlineMarkdown(headingMatch[2])}</h${level}>`);
+      let idAttr = "";
+      if (rawLevel === 2 || rawLevel === 3) {
+        const plainText = stripInlineMarkdownForToc(headingMatch[2]);
+        if (plainText) {
+          headingSeq += 1;
+          idAttr = ` id="section-${headingSeq}"`;
+        }
+      }
+      blocks.push(
+        `<h${level}${idAttr}>${renderInlineMarkdown(headingMatch[2])}</h${level}>`
+      );
       continue;
     }
 
@@ -243,7 +392,7 @@ export function markdownToHtml(markdown: string): string {
     paragraphLines.push(trimmed);
   }
 
-  if (inCodeBlock && codeLines.length > 0) {
+  if (activeFence && codeLines.length > 0) {
     blocks.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
   }
   flushParagraph();
@@ -336,7 +485,7 @@ export type SsrRenderOptions = {
   ogType?: "website" | "article";
   ogImage?: string;
   robots?: string;
-  jsonLd?: Record<string, unknown>;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   bodyHtml: string;
 };
 
@@ -385,9 +534,14 @@ export function injectSeoAndBody(
   ];
 
   if (options.jsonLd) {
-    metaTags.push(
-      `<script type="application/ld+json">${escapeJsonLd(options.jsonLd)}</script>`
-    );
+    const ldList = Array.isArray(options.jsonLd)
+      ? options.jsonLd
+      : [options.jsonLd];
+    for (const ld of ldList) {
+      metaTags.push(
+        `<script type="application/ld+json">${escapeJsonLd(ld)}</script>`
+      );
+    }
   }
 
   let output = templateHtml.replace(

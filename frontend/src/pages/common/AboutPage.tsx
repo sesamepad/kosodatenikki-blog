@@ -1,5 +1,6 @@
 import profile_img from "@/assets/about-profile.jpg";
 import banner from "@/assets/banner.png";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 import SEO from "@/components/common/SEO";
 import "@/styles/common/AboutPage.css";
 import { useEffect } from "react";
@@ -29,6 +30,9 @@ export default function AboutPage() {
         image={banner}
       />
       <div className="about-container" id="set-point">
+        <Breadcrumbs
+          items={[{ label: "ホーム", to: "/" }, { label: "当ブログについて" }]}
+        />
         <h1>当ブログについて</h1>
         <h2>＜プロフィール＞</h2>
         <img src={profile_img} alt="プロフィール画像" className="profile-img" />

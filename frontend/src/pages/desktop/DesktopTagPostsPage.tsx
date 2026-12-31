@@ -1,4 +1,5 @@
 import banner from "@/assets/banner.png";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 import Pagination from "@/components/common/Pagination";
 import SEO from "@/components/common/SEO";
 import DesktopPostCard from "@/components/desktop/DesktopPostCard";
@@ -23,6 +24,12 @@ export default function DesktopTagPostsPage() {
       />
 
       <div id="set-point">
+        <Breadcrumbs
+          items={[
+            { label: "ホーム", to: "/" },
+            { label: `#${tagName ?? ""}` },
+          ]}
+        />
         <h2>タグ: {tagName} の記事一覧</h2>
         {loading && <p>記事を検索しています...</p>}
         {error && <p style={{ color: "red" }}>{error}</p>}

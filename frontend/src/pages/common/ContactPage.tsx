@@ -1,4 +1,5 @@
 import banner from "@/assets/banner.png";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 import SEO from "@/components/common/SEO";
 import "@/styles/common/ContactPage.css";
 import axios from "axios";
@@ -69,6 +70,9 @@ export default function ContactPage() {
         image={banner}
       />
       <div className="contact-container" id="set-point">
+        <Breadcrumbs
+          items={[{ label: "ホーム", to: "/" }, { label: "お問い合わせ" }]}
+        />
         <h1>お問い合わせ</h1>
         <p style={{ fontSize: "0.92rem", marginBottom: "1rem" }}>
           ご入力いただいた個人情報は、お問い合わせへの回答および必要なご連絡のみに使用いたします。詳しくは

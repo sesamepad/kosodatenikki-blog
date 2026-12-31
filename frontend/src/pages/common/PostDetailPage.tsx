@@ -22,6 +22,8 @@ type PostData = {
   updateDate: string;
   content: string;
   adjacentPosts?: AdjacentPosts;
+  hasCoverImage?: boolean;
+  ogImageUrl?: string;
 };
 
 const PostPage: React.FC = () => {
@@ -80,7 +82,7 @@ const PostPage: React.FC = () => {
         title={data.title}
         description={data.excerpt || String(data.content).slice(0, 120)}
         url={canonicalUrl}
-        image={`${API_BASE_URL}/images/${id}/cover.jpg`}
+        image={data.ogImageUrl || `${API_BASE_URL}/images/${id}/cover.jpg`}
         type="article"
       />
       <div className="post-wrapper">
@@ -93,6 +95,7 @@ const PostPage: React.FC = () => {
             updateDate={data.updateDate}
             content={data.content}
             adjacentPosts={data.adjacentPosts}
+            hasCoverImage={data.hasCoverImage}
           />
         </Suspense>
       </div>
