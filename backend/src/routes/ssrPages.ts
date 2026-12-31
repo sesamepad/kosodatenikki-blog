@@ -4,14 +4,19 @@ import path from "path";
 import { fetchAll, fetchOne } from "../db";
 import { ensurePostExcerptColumn } from "../db/migrations";
 import { isErrnoException } from "../utils/errors";
+import { resolvePostOgImageUrl } from "../utils/ogpImage";
 import {
+  buildBreadcrumbListJsonLd,
+  type BreadcrumbItem,
   escapeHtml,
-  getApiPublicUrl,
+  extractMarkdownToc,
   getFrontendIndexHtml,
   getPostsBaseDir,
   getSiteUrl,
   injectSeoAndBody,
   markdownToHtml,
+  renderSsrBreadcrumbsHtml,
+  renderSsrTocHtml,
   wrapSsrPageShell,
 } from "../utils/ssrHtml";
 
@@ -38,6 +43,7 @@ type SsrPostDetailRow = {
   CREATE_DATE_ISO: string;
   UPDATE_DATE_ISO: string;
   UPDATE_DATE_DISP: string;
+  UPDATE_DATE_RAW: string | null;
 };
 
 function buildPostCanonicalPath(id: number, categoryName: string | null): string {
@@ -147,7 +153,6 @@ async function handlePostPage(
   const rawId = String(req.params.id ?? "").trim();
   const postId = Number(rawId);
   const siteUrl = getSiteUrl();
-  const apiPublicUrl = getApiPublicUrl();
 
   try {
     await ensurePostExcerptColumn();
@@ -180,7 +185,8 @@ async function handlePostPage(
         COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS EXCERPT,
         STRFTIME('%Y-%m-%d', p.CREATE_DATE) AS CREATE_DATE_ISO,
         STRFTIME('%Y-%m-%d', COALESCE(p.UPDATE_DATE, p.CREATE_DATE)) AS UPDATE_DATE_ISO,
-        STRFTIME('%Y/%m/%d', COALESCE(p.UPDATE_DATE, p.CREATE_DATE)) AS UPDATE_DATE_DISP
+        STRFTIME('%Y/%m/%d', COALESCE(p.UPDATE_DATE, p.CREATE_DATE)) AS UPDATE_DATE_DISP,
+        COALESCE(p.UPDATE_DATE, p.CREATE_DATE) AS UPDATE_DATE_RAW
       FROM
         POSTS p
       LEFT JOIN CATEGORIES c
@@ -225,9 +231,30 @@ async function handlePostPage(
     }
 
     const canonicalUrl = `${siteUrl}${buildPostCanonicalPath(post.ID, post.CATEGORY_NAME)}`;
-    const coverImageUrl = `${apiPublicUrl}/images/${post.ID}/cover.jpg`;
+    const ogImageInfo = await resolvePostOgImageUrl({
+      postId: post.ID,
+      title: post.TITLE,
+      categoryName: post.CATEGORY_NAME,
+      updateDate: post.UPDATE_DATE_RAW,
+    });
     const tags = post.TAGS_NAME ? post.TAGS_NAME.split(",").filter(Boolean) : [];
+    const tocHeadings = extractMarkdownToc(markdownContent);
+    const tocHtml = renderSsrTocHtml(tocHeadings);
     const articleContentHtml = markdownToHtml(markdownContent);
+
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      ...(post.CATEGORY_NAME
+        ? [
+            {
+              name: post.CATEGORY_NAME,
+              url: `${siteUrl}/category/${encodeURIComponent(post.CATEGORY_NAME)}`,
+            },
+          ]
+        : []),
+      { name: post.TITLE, url: canonicalUrl },
+    ];
+    const breadcrumbsHtml = renderSsrBreadcrumbsHtml(breadcrumbs);
 
     const tagsHtml =
       tags.length > 0
@@ -243,12 +270,18 @@ async function handlePostPage(
       ? `<a href="/category/${encodeURIComponent(post.CATEGORY_NAME)}">${escapeHtml(post.CATEGORY_NAME)}</a>`
       : "未分類";
 
+    const coverImgHtml = ogImageInfo.hasCoverImage
+      ? `<p><img src="${escapeHtml(ogImageInfo.ogImageUrl)}" alt="${escapeHtml(post.TITLE)}" style="max-width:100%;height:auto;" /></p>`
+      : "";
+
     const articleBodyHtml = wrapSsrPageShell(`
+      ${breadcrumbsHtml}
       <article>
         <p style="font-size:0.85rem;color:#666;">カテゴリ: ${categoryHtml} / 更新日: <time datetime="${escapeHtml(post.UPDATE_DATE_ISO)}">${escapeHtml(post.UPDATE_DATE_DISP)}</time></p>
         <h1>${escapeHtml(post.TITLE)}</h1>
         ${tagsHtml}
-        <p><img src="${escapeHtml(coverImageUrl)}" alt="${escapeHtml(post.TITLE)}" style="max-width:100%;height:auto;" /></p>
+        ${coverImgHtml}
+        ${tocHtml}
         <div class="ssr-article-content">
           ${articleContentHtml}
         </div>
@@ -260,30 +293,33 @@ async function handlePostPage(
       description: post.EXCERPT || SITE_DESCRIPTION,
       canonicalUrl,
       ogType: "article",
-      ogImage: coverImageUrl,
-      jsonLd: {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        headline: post.TITLE,
-        description: post.EXCERPT || SITE_DESCRIPTION,
-        image: [coverImageUrl],
-        datePublished: post.CREATE_DATE_ISO,
-        dateModified: post.UPDATE_DATE_ISO,
-        author: {
-          "@type": "Person",
-          name: "ちゃそママ",
-          url: `${siteUrl}/about`,
+      ogImage: ogImageInfo.ogImageUrl,
+      jsonLd: [
+        {
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: post.TITLE,
+          description: post.EXCERPT || SITE_DESCRIPTION,
+          image: [ogImageInfo.ogImageUrl],
+          datePublished: post.CREATE_DATE_ISO,
+          dateModified: post.UPDATE_DATE_ISO,
+          author: {
+            "@type": "Person",
+            name: "ちゃそママ",
+            url: `${siteUrl}/about`,
+          },
+          publisher: {
+            "@type": "Organization",
+            name: SITE_NAME,
+          },
+          mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": canonicalUrl,
+          },
+          inLanguage: "ja",
         },
-        publisher: {
-          "@type": "Organization",
-          name: SITE_NAME,
-        },
-        mainEntityOfPage: {
-          "@type": "WebPage",
-          "@id": canonicalUrl,
-        },
-        inLanguage: "ja",
-      },
+        buildBreadcrumbListJsonLd(breadcrumbs),
+      ],
       bodyHtml: articleBodyHtml,
     });
   } catch (error) {
@@ -323,15 +359,22 @@ router.get("/category/:categoryName", async (req, res) => {
       [categoryName]
     );
 
-    const bodyHtml = wrapSsrPageShell(
-      renderPostListSection(`カテゴリ「${categoryName}」の記事一覧`, posts)
-    );
+    const canonicalUrl = `${siteUrl}/category/${encodeURIComponent(categoryName)}`;
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      { name: categoryName, url: canonicalUrl },
+    ];
+    const bodyHtml = wrapSsrPageShell(`
+      ${renderSsrBreadcrumbsHtml(breadcrumbs)}
+      ${renderPostListSection(`カテゴリ「${categoryName}」の記事一覧`, posts)}
+    `);
 
     await sendSsrResponse(res, 200, {
       title: `${categoryName}の記事一覧`,
       description: `${SITE_NAME}の「${categoryName}」カテゴリに属する記事一覧です。`,
-      canonicalUrl: `${siteUrl}/category/${encodeURIComponent(categoryName)}`,
+      canonicalUrl,
       ogType: "website",
+      jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
       bodyHtml,
     });
   } catch (error) {
@@ -372,15 +415,22 @@ router.get("/tags/:tagName", async (req, res) => {
       [tagName]
     );
 
-    const bodyHtml = wrapSsrPageShell(
-      renderPostListSection(`タグ「#${tagName}」の記事一覧`, posts)
-    );
+    const canonicalUrl = `${siteUrl}/tags/${encodeURIComponent(tagName)}`;
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      { name: `#${tagName}`, url: canonicalUrl },
+    ];
+    const bodyHtml = wrapSsrPageShell(`
+      ${renderSsrBreadcrumbsHtml(breadcrumbs)}
+      ${renderPostListSection(`タグ「#${tagName}」の記事一覧`, posts)}
+    `);
 
     await sendSsrResponse(res, 200, {
       title: `#${tagName}の記事一覧`,
       description: `${SITE_NAME}の「#${tagName}」タグが付いた記事一覧です。`,
-      canonicalUrl: `${siteUrl}/tags/${encodeURIComponent(tagName)}`,
+      canonicalUrl,
       ogType: "website",
+      jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
       bodyHtml,
     });
   } catch (error) {
@@ -393,7 +443,13 @@ router.get("/tags/:tagName", async (req, res) => {
 router.get("/about", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const canonicalUrl = `${siteUrl}/about`;
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      { name: "当ブログについて", url: canonicalUrl },
+    ];
     const bodyHtml = wrapSsrPageShell(`
+      ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>当ブログについて・運営者情報</h1>
         <h2>運営者プロフィール</h2>
@@ -419,8 +475,9 @@ router.get("/about", async (_req, res) => {
     await sendSsrResponse(res, 200, {
       title: "当ブログについて",
       description: `${SITE_NAME}の運営者プロフィールとブログの発信内容について紹介しています。`,
-      canonicalUrl: `${siteUrl}/about`,
+      canonicalUrl,
       ogType: "website",
+      jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
       bodyHtml,
     });
   } catch (error) {
@@ -433,7 +490,13 @@ router.get("/about", async (_req, res) => {
 router.get("/contact", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const canonicalUrl = `${siteUrl}/contact`;
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      { name: "お問い合わせ", url: canonicalUrl },
+    ];
     const bodyHtml = wrapSsrPageShell(`
+      ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>お問い合わせ</h1>
         <p>${SITE_NAME}に関するご質問・ご感想・記事内容に関するご連絡・お仕事のご依頼などは、本ページのお問い合わせフォームよりご連絡ください。</p>
@@ -444,8 +507,9 @@ router.get("/contact", async (_req, res) => {
     await sendSsrResponse(res, 200, {
       title: "お問い合わせ",
       description: `${SITE_NAME}へのお問い合わせフォームページです。記事に関するご質問やご連絡はこちらからお送りください。`,
-      canonicalUrl: `${siteUrl}/contact`,
+      canonicalUrl,
       ogType: "website",
+      jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
       bodyHtml,
     });
   } catch (error) {
@@ -458,7 +522,13 @@ router.get("/contact", async (_req, res) => {
 router.get("/privacy", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const canonicalUrl = `${siteUrl}/privacy`;
+    const breadcrumbs: BreadcrumbItem[] = [
+      { name: "ホーム", url: `${siteUrl}/` },
+      { name: "プライバシーポリシー", url: canonicalUrl },
+    ];
     const bodyHtml = wrapSsrPageShell(`
+      ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>プライバシーポリシー</h1>
         <p>当ブログ「${SITE_NAME}」（以下、「当ブログ」といいます）では、以下の方針に基づき、個人情報の保護および適切な取り扱いに努めています。</p>
@@ -481,8 +551,9 @@ router.get("/privacy", async (_req, res) => {
     await sendSsrResponse(res, 200, {
       title: "プライバシーポリシー",
       description: `${SITE_NAME}のプライバシーポリシー。個人情報の取り扱い、Google アドセンスの広告配信・Cookie 利用、免責事項について記載しています。`,
-      canonicalUrl: `${siteUrl}/privacy`,
+      canonicalUrl,
       ogType: "website",
+      jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
       bodyHtml,
     });
   } catch (error) {

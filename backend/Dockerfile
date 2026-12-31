@@ -36,8 +36,11 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/etc ./etc
 
-# sqlite3 CLI をインストール（entrypoint.sh の初回 DB 初期化用）
-RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 && rm -rf /var/lib/apt/lists/*
+# sqlite3 CLI（初回 DB 初期化用）および日本語フォント（OGP 画像自動生成用・IPA Font License v1.0）を導入
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends sqlite3 fonts-ipafont-gothic fontconfig \
+  && fc-cache -fv \
+  && rm -rf /var/lib/apt/lists/*
 
 # SQLファイルもコピー（scheduler・初回初期化用）
 RUN mkdir -p ./dist/db

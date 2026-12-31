@@ -2,8 +2,11 @@ import facebook from "@/assets/facebook.svg";
 import line from "@/assets/line.svg";
 import x from "@/assets/x.svg";
 import AdjacentPostNav from "@/components/common/AdjacentPostNav";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
+import type { BreadcrumbEntry } from "@/components/common/Breadcrumbs";
 import MarkdownRenderer from "@/components/common/MarkdownRenderer";
 import RelationPosts from "@/components/common/RelationPosts";
+import TableOfContents from "@/components/common/TableOfContents";
 import MobileCategoriesSection from "@/components/mobile/MobileCategoriesSection";
 import MobileProfileSection from "@/components/mobile/MobileProfileSection";
 import MobileTagsSection from "@/components/mobile/MobileTagsSection";
@@ -22,6 +25,7 @@ type Props = {
   updateDate: string;
   content: string;
   adjacentPosts?: AdjacentPosts;
+  hasCoverImage?: boolean;
 };
 
 const MobilePostContent: React.FC<Props> = ({
@@ -32,10 +36,30 @@ const MobilePostContent: React.FC<Props> = ({
   updateDate,
   content,
   adjacentPosts,
+  hasCoverImage,
 }) => {
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
+  const breadcrumbItems: BreadcrumbEntry[] = [
+    { label: "ホーム", to: "/" },
+    ...(category
+      ? [{ label: category, to: `/category/${encodeURIComponent(category)}` }]
+      : []),
+    { label: title },
+  ];
+
   useEffect(() => {
+    const hashId =
+      typeof window !== "undefined" && window.location.hash
+        ? window.location.hash.slice(1)
+        : "";
+    if (hashId) {
+      const hashTarget = document.getElementById(hashId);
+      if (hashTarget) {
+        hashTarget.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
     const targetElement = document.getElementById("set-point");
     if (targetElement) {
       targetElement.scrollIntoView({ behavior: "smooth" });
@@ -45,15 +69,20 @@ const MobilePostContent: React.FC<Props> = ({
   return (
     <>
       <div className="mobile-markdown-body">
+        <Breadcrumbs items={breadcrumbItems} />
         <h1 id="set-point">{title}</h1>
-        <img
-          src={`${API_BASE_URL}/images/${id}/cover.jpg`}
-          alt="サムネイル画像"
-          className="mobile-post-content-thumbnail"
-          decoding="async"
-        />
+        {hasCoverImage !== false && (
+          <img
+            src={`${API_BASE_URL}/images/${id}/cover.jpg`}
+            alt="サムネイル画像"
+            className="mobile-post-content-thumbnail"
+            decoding="async"
+          />
+        )}
 
-        <MarkdownRenderer content={content} postId={id} />
+        <TableOfContents content={content} />
+
+        <MarkdownRenderer content={content} postId={id} enableHeadingIds />
 
         <div className="post-footer">
           <div className="post-footer-inner">

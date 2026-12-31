@@ -34,6 +34,7 @@ export type PublicPostDetailRow = {
   TAGS_NAME: string | null;
   EXCERPT: string;
   UPDATE_DATE: string;
+  UPDATE_DATE_RAW: string | null;
 };
 
 export type RelationPostRow = {

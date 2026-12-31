@@ -1,4 +1,5 @@
 import banner from "@/assets/banner.png";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 import Pagination from "@/components/common/Pagination";
 import SEO from "@/components/common/SEO";
 import MobileCategoriesSection from "@/components/mobile/MobileCategoriesSection";
@@ -26,6 +27,12 @@ export default function MobileTagPostsPage() {
       />
 
       <div className="mobile-main-page" id="set-point">
+        <Breadcrumbs
+          items={[
+            { label: "ホーム", to: "/" },
+            { label: `#${tagName ?? ""}` },
+          ]}
+        />
         <h3>タグ: {tagName} の記事一覧</h3>
         {loading && <p>記事を検索しています...</p>}
         {error && <p style={{ color: "red" }}>{error}</p>}

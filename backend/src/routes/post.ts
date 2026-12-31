@@ -16,6 +16,7 @@ import {
   normalizeReferrerHost,
 } from "../utils/analytics";
 import { isErrnoException } from "../utils/errors";
+import { resolvePostOgImageUrl } from "../utils/ogpImage";
 import { getAdjacentPosts } from "../utils/postNavigation";
 import { getPostsBaseDir } from "../utils/ssrHtml";
 
@@ -49,7 +50,8 @@ router.get(
       b.NAME AS CATEGORY_NAME,
       c.TAGS_NAME,
       COALESCE(NULLIF(TRIM(a.EXCERPT), ''), a.MAIN_TEXT) AS EXCERPT,
-      STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE
+      STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE,
+      COALESCE(a.UPDATE_DATE, a.CREATE_DATE) AS UPDATE_DATE_RAW
     FROM (
       SELECT * FROM POSTS WHERE ID = ? AND STATUS = 'released'
     ) a
@@ -136,7 +138,15 @@ router.get(
       }
 
       const postIdNum = Number(id);
-      const adjacentPosts = await getAdjacentPosts(postIdNum);
+      const [adjacentPosts, ogImageInfo] = await Promise.all([
+        getAdjacentPosts(postIdNum),
+        resolvePostOgImageUrl({
+          postId: postIdNum,
+          title: post.TITLE,
+          categoryName: post.CATEGORY_NAME,
+          updateDate: post.UPDATE_DATE_RAW,
+        }),
+      ]);
 
       res.set("Cache-Control", "no-store");
       return res.json({
@@ -147,6 +157,8 @@ router.get(
         updateDate: post.UPDATE_DATE,
         content,
         adjacentPosts,
+        hasCoverImage: ogImageInfo.hasCoverImage,
+        ogImageUrl: ogImageInfo.ogImageUrl,
       });
     } catch (err) {
       console.error("記事取得エラー:", err);

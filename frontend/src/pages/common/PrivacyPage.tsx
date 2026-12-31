@@ -1,4 +1,5 @@
 import banner from "@/assets/banner.png";
+import Breadcrumbs from "@/components/common/Breadcrumbs";
 import SEO from "@/components/common/SEO";
 import "@/styles/common/PrivacyPage.css";
 import { useEffect } from "react";
@@ -28,6 +29,12 @@ export default function PrivacyPage() {
         image={banner}
       />
       <div className="privacy-container" id="set-point">
+        <Breadcrumbs
+          items={[
+            { label: "ホーム", to: "/" },
+            { label: "プライバシーポリシー" },
+          ]}
+        />
         <h1>プライバシーポリシー</h1>
 
         <p>
