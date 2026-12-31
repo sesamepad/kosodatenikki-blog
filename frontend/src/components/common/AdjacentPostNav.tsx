@@ -30,7 +30,7 @@ export default function AdjacentPostNav({ adjacentPosts }: Props) {
             to={buildPostUrl(prev.id, prev.category)}
             className="adjacent-post-card adjacent-prev"
           >
-            <span className="adjacent-post-label">← 前の記事</span>
+            <span className="adjacent-post-label">← 古い記事</span>
             <span className="adjacent-post-title">{prev.title}</span>
             <span className="adjacent-post-meta">
               {prev.category ? `${prev.category} ・ ` : ""}
@@ -44,7 +44,7 @@ export default function AdjacentPostNav({ adjacentPosts }: Props) {
             to={buildPostUrl(next.id, next.category)}
             className="adjacent-post-card adjacent-next"
           >
-            <span className="adjacent-post-label">次の記事 →</span>
+            <span className="adjacent-post-label">新しい記事 →</span>
             <span className="adjacent-post-title">{next.title}</span>
             <span className="adjacent-post-meta">
               {next.category ? `${next.category} ・ ` : ""}
