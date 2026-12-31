@@ -69,6 +69,52 @@
   -ms-user-select: none; /* IE対応 */
 }
 
+.desktop-header-search {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 440px;
+  margin: 0.35rem auto 0;
+  padding: 0 1rem 0.9rem;
+}
+
+.desktop-header-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.48rem 0.85rem;
+  border: 1px solid rgba(90, 90, 90, 0.25);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #333333;
+  font-size: 0.9rem;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.desktop-header-search-input:focus {
+  outline: none;
+  border-color: #d77b6b;
+  box-shadow: 0 0 0 2px rgba(215, 123, 107, 0.2);
+}
+
+.desktop-header-search-btn {
+  padding: 0.48rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background-color: #d77b6b;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.desktop-header-search-btn:hover {
+  background-color: #c26656;
+}
+
 @media (max-width: 767px) {
   .category-card img {
     width: 80px;
@@ -95,5 +141,11 @@
 
   .category-card:hover {
     color: #f28b74;
+  }
+
+  .desktop-header-search-input {
+    background-color: #1e1e1e;
+    border-color: #4b5563;
+    color: #f3f4f6;
   }
 }

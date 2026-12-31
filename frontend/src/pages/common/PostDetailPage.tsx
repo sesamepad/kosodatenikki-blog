@@ -1,6 +1,7 @@
 import SEO from "@/components/common/SEO";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { API_BASE_URL } from "@/lib/apiClient";
+import type { AdjacentPosts } from "@/types/post";
 import { getPageReferrer } from "@/utils/referrer";
 import type React from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -20,6 +21,7 @@ type PostData = {
   excerpt?: string;
   updateDate: string;
   content: string;
+  adjacentPosts?: AdjacentPosts;
 };
 
 const PostPage: React.FC = () => {
@@ -90,6 +92,7 @@ const PostPage: React.FC = () => {
             tags={data.tags}
             updateDate={data.updateDate}
             content={data.content}
+            adjacentPosts={data.adjacentPosts}
           />
         </Suspense>
       </div>

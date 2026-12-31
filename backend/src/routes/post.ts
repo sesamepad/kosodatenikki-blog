@@ -16,6 +16,8 @@ import {
   normalizeReferrerHost,
 } from "../utils/analytics";
 import { isErrnoException } from "../utils/errors";
+import { getAdjacentPosts } from "../utils/postNavigation";
+import { getPostsBaseDir } from "../utils/ssrHtml";
 
 const router = express.Router();
 
@@ -40,7 +42,7 @@ router.get(
   accessLimiter,
   async (req: express.Request, res: express.Response) => {
     const id = String(req.params.id).trim();
-    const filePath = path.resolve(`/app/posts/${id}`, `${id}.md`);
+    const filePath = path.resolve(getPostsBaseDir(), id, `${id}.md`);
     const sql = `
     SELECT
       a.TITLE,
@@ -133,6 +135,9 @@ router.get(
         }
       }
 
+      const postIdNum = Number(id);
+      const adjacentPosts = await getAdjacentPosts(postIdNum);
+
       res.set("Cache-Control", "no-store");
       return res.json({
         title: post.TITLE,
@@ -141,6 +146,7 @@ router.get(
         excerpt: post.EXCERPT,
         updateDate: post.UPDATE_DATE,
         content,
+        adjacentPosts,
       });
     } catch (err) {
       console.error("記事取得エラー:", err);

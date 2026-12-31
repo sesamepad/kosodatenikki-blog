@@ -1,11 +1,13 @@
 import facebook from "@/assets/facebook.svg";
 import line from "@/assets/line.svg";
 import x from "@/assets/x.svg";
+import AdjacentPostNav from "@/components/common/AdjacentPostNav";
 import MarkdownRenderer from "@/components/common/MarkdownRenderer";
 import RelationPosts from "@/components/common/RelationPosts";
 import { API_BASE_URL } from "@/lib/apiClient";
 import "@/styles/common/MarkdownBody.css";
 import "@/styles/desktop/DesktopPostContent.css";
+import type { AdjacentPosts } from "@/types/post";
 import type * as React from "react";
 import { useEffect } from "react";
 
@@ -16,6 +18,7 @@ type Props = {
   tags?: string[];
   updateDate: string;
   content: string;
+  adjacentPosts?: AdjacentPosts;
 };
 
 const DesktopPostContent: React.FC<Props> = ({
@@ -25,6 +28,7 @@ const DesktopPostContent: React.FC<Props> = ({
   tags = [],
   updateDate,
   content,
+  adjacentPosts,
 }) => {
   const currentUrl = typeof window !== "undefined" ? window.location.href : "";
 
@@ -129,6 +133,7 @@ const DesktopPostContent: React.FC<Props> = ({
           </div>
         </div>
       </div>
+      <AdjacentPostNav adjacentPosts={adjacentPosts} />
       <RelationPosts id={String(id)} />
     </>
   );

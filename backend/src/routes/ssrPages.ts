@@ -491,4 +491,45 @@ router.get("/privacy", async (_req, res) => {
   }
 });
 
+// 記事検索ページ（/search — 薄いページのインデックス防止のため常に noindex）
+router.get("/search", async (req, res) => {
+  try {
+    const siteUrl = getSiteUrl();
+    const rawQuery =
+      typeof req.query.q === "string"
+        ? req.query.q.replace(/\u3000/g, " ").trim().slice(0, 100)
+        : "";
+    const pageTitle = rawQuery ? `「${rawQuery}」の検索結果` : "記事検索";
+    const description = rawQuery
+      ? `${SITE_NAME}で「${rawQuery}」を含む記事の検索結果ページです。`
+      : `${SITE_NAME}の記事をキーワードで検索できます。`;
+
+    const bodyHtml = wrapSsrPageShell(`
+      <section>
+        <h1>${escapeHtml(pageTitle)}</h1>
+        <p>${escapeHtml(description)}</p>
+        <p><a href="/">トップページへ戻る</a></p>
+      </section>
+    `);
+
+    const templateHtml = await getFrontendIndexHtml();
+    const html = injectSeoAndBody(templateHtml, {
+      title: pageTitle,
+      description,
+      canonicalUrl: `${siteUrl}/search`,
+      robots: "noindex, follow",
+      ogType: "website",
+      bodyHtml,
+    });
+
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.set("X-Robots-Tag", "noindex, follow");
+    res.set("Cache-Control", "no-store");
+    res.status(200).send(html);
+  } catch (error) {
+    console.error("SSR 検索ページ描画エラー:", error);
+    res.status(503).type("text/plain").send("Service Unavailable");
+  }
+});
+
 export default router;

@@ -50,6 +50,51 @@
   background-color: #555;
 }
 
+.mobile-search-link {
+  position: fixed;
+  top: 8px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  text-decoration: none;
+  font-size: 0.95rem;
+  z-index: 1110;
+}
+
+.mobile-sidebar-search {
+  display: flex;
+  gap: 6px;
+}
+
+.mobile-sidebar-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  background-color: #ffffff;
+  color: #222222;
+}
+
+.mobile-sidebar-search-btn {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background-color: #d77b6b;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 /* サイドバー */
 .mobile-sidebar {
   position: fixed;
@@ -251,5 +296,15 @@
   .submenu li a .item-count {
     background-color: #3399ff;
     color: #fff;
+  }
+
+  .mobile-search-link {
+    background-color: rgba(30, 30, 30, 0.85);
+  }
+
+  .mobile-sidebar-search-input {
+    background-color: #1e1e1e;
+    border-color: #4b5563;
+    color: #f3f4f6;
   }
 }

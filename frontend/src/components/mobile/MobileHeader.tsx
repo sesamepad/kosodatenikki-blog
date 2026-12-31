@@ -6,18 +6,32 @@ import {
   type TagCount,
 } from "@/lib/staticData";
 import "@/styles/mobile/MobileHeader.css";
+import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSwipeable } from "react-swipeable";
 
 export default function MobileHeader() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [keyword, setKeyword] = useState("");
   const [categories, setCategories] = useState<CategoryCount[]>([]);
   const [tags, setTags] = useState<TagCount[]>([]);
   const [showCategories, setShowCategories] = useState(true);
   const [showTags, setShowTags] = useState(true);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = keyword.replace(/\u3000/g, " ").trim();
+    setSidebarOpen(false);
+    if (!trimmed) {
+      navigate("/search");
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
 
   const swipeHandlers = useSwipeable({
     onSwipedLeft: () => {
@@ -91,6 +105,28 @@ export default function MobileHeader() {
             </button>
 
             <ul className="menu-list">
+              <li>
+                <form
+                  className="mobile-sidebar-search"
+                  onSubmit={handleSearchSubmit}
+                  role="search"
+                  aria-label="記事キーワード検索"
+                >
+                  <input
+                    type="search"
+                    className="mobile-sidebar-search-input"
+                    value={keyword}
+                    onChange={(e) => setKeyword(e.target.value)}
+                    placeholder="記事を検索..."
+                    maxLength={100}
+                    aria-label="検索キーワード"
+                  />
+                  <button type="submit" className="mobile-sidebar-search-btn">
+                    検索
+                  </button>
+                </form>
+              </li>
+
               <li>
                 <a
                   href="/"
@@ -223,6 +259,15 @@ export default function MobileHeader() {
           <span className="hamburger-line"></span>
           <span className="hamburger-line"></span>
         </button>
+
+        <Link
+          to="/search"
+          className="mobile-search-link"
+          aria-label="記事を検索"
+          title="記事を検索"
+        >
+          🔍
+        </Link>
       </header>
     </div>
   );

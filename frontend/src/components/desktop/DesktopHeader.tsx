@@ -5,9 +5,24 @@ import hobby from "@/assets/hobby.png";
 import other from "@/assets/other.png";
 import travel from "@/assets/travel.png";
 import "@/styles/desktop/DesktopHeader.css";
-import { Link } from "react-router-dom";
+import type React from "react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function DesktopHeader() {
+  const [keyword, setKeyword] = useState("");
+  const navigate = useNavigate();
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = keyword.replace(/\u3000/g, " ").trim();
+    if (!trimmed) {
+      navigate("/search");
+      return;
+    }
+    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
+
   return (
     <header className="header no-select">
       <a href="/">
@@ -35,6 +50,25 @@ export default function DesktopHeader() {
           <p>その他</p>
         </Link>
       </div>
+      <form
+        className="desktop-header-search"
+        onSubmit={handleSearchSubmit}
+        role="search"
+        aria-label="記事キーワード検索"
+      >
+        <input
+          type="search"
+          className="desktop-header-search-input"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="キーワードで記事を検索..."
+          maxLength={100}
+          aria-label="検索キーワード"
+        />
+        <button type="submit" className="desktop-header-search-btn">
+          検索
+        </button>
+      </form>
     </header>
   );
 }

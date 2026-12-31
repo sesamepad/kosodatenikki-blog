@@ -2,17 +2,38 @@ import express from "express";
 import { fetchAll, fetchOne, SqlParam } from "../db";
 import { ensurePostExcerptColumn } from "../db/migrations";
 import { CountRow, PublicPostSummaryRow } from "../types/db";
+import {
+  MAX_SEARCH_QUERY_LENGTH,
+  parseSearchTerms,
+  searchReleasedPosts,
+} from "../utils/postSearch";
 
 const router = express.Router();
 
 router.get("/", async (req: express.Request, res: express.Response) => {
   const tag = req.query.tag as string | undefined;
   const category = req.query.category as string | undefined;
-  const page = parseInt(req.query.page as string, 10) || 1;
+  const rawQuery =
+    typeof req.query.q === "string" ? req.query.q : undefined;
+  const page = Math.max(1, parseInt(req.query.page as string, 10) || 1);
   const limit = 20;
   const offset = (page - 1) * limit;
 
   try {
+    // キーワード検索（q パラメータ指定時）
+    if (rawQuery !== undefined) {
+      const parsed = parseSearchTerms(rawQuery);
+      if (parsed.tooLong) {
+        return res.status(400).json({
+          error: `検索キーワードは${MAX_SEARCH_QUERY_LENGTH}文字以内で入力してください。`,
+        });
+      }
+
+      const result = await searchReleasedPosts(rawQuery, page, limit);
+      res.set("Cache-Control", "no-store");
+      return res.json(result);
+    }
+
     await ensurePostExcerptColumn();
 
     let filterJoins = "";
