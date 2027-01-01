@@ -1171,3 +1171,297 @@
     background-color: #92400e;
   }
 }
+
+
+/* 予約投稿・プレビュー共有パネル */
+.editor-save-badge.badge-scheduled {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.editor-workflow-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.editor-workflow-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.editor-workflow-header h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: #1e293b;
+}
+
+.editor-workflow-note {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.editor-workflow-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.83rem;
+  color: #64748b;
+}
+
+.editor-workflow-error {
+  margin: 0.5rem 0;
+  font-size: 0.86rem;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.schedule-control-row,
+.preview-issue-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.schedule-label,
+.preview-expiry-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.schedule-datetime-input,
+.preview-expiry-select {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.editor-workflow-btn {
+  padding: 0.48rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.editor-workflow-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-workflow-primary {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.btn-workflow-primary:hover:not(:disabled) {
+  background-color: #0369a1;
+}
+
+.btn-workflow-secondary {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.btn-workflow-secondary:hover:not(:disabled) {
+  background-color: #e2e8f0;
+}
+
+.btn-workflow-link {
+  background-color: #ecfdf5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+.btn-workflow-link:hover {
+  background-color: #d1fae5;
+}
+
+.btn-workflow-danger {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.btn-workflow-danger:hover:not(:disabled) {
+  background-color: #fecaca;
+}
+
+.workflow-status-pill {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.workflow-status-pill.pill-scheduled,
+.workflow-status-pill.pill-active {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.workflow-status-pill.pill-expired {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.workflow-status-pill.pill-revoked {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.preview-created-box {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background-color: #f0f9ff;
+  border: 1px solid #7dd3fc;
+}
+
+.preview-created-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0369a1;
+  margin-bottom: 0.45rem;
+}
+
+.preview-url-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.preview-url-input {
+  flex: 1 1 280px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.preview-security-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  color: #0c4a6e;
+}
+
+.preview-token-list-wrap {
+  margin-top: 0.9rem;
+}
+
+.preview-token-list-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 0.4rem;
+}
+
+.preview-token-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.preview-token-table th,
+.preview-token-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.preview-token-table th {
+  color: #475569;
+  font-weight: 600;
+}
+
+.workflow-muted {
+  color: #94a3b8;
+}
+
+@media (prefers-color-scheme: dark) {
+  .editor-save-badge.badge-scheduled {
+    background-color: #0c4a6e;
+    color: #bae6fd;
+  }
+
+  .editor-workflow-card {
+    background-color: #1e293b;
+    border-color: #334155;
+  }
+
+  .editor-workflow-header h2,
+  .schedule-label,
+  .preview-expiry-label,
+  .preview-token-list-title {
+    color: #f1f5f9;
+  }
+
+  .editor-workflow-note,
+  .editor-workflow-hint,
+  .preview-token-table th {
+    color: #94a3b8;
+  }
+
+  .schedule-datetime-input,
+  .preview-expiry-select,
+  .preview-url-input {
+    background-color: #0f172a;
+    border-color: #475569;
+    color: #f8fafc;
+  }
+
+  .preview-created-box {
+    background-color: #0c2a3e;
+    border-color: #0369a1;
+  }
+
+  .preview-created-title,
+  .preview-security-note {
+    color: #bae6fd;
+  }
+
+  .preview-token-table th,
+  .preview-token-table td {
+    border-bottom-color: #334155;
+  }
+
+  .btn-workflow-secondary {
+    background-color: #334155;
+    color: #f8fafc;
+    border-color: #475569;
+  }
+
+  .btn-workflow-link {
+    background-color: #064e3b;
+    color: #a7f3d0;
+    border-color: #059669;
+  }
+
+  .btn-workflow-danger {
+    background-color: #450a0a;
+    color: #fca5a5;
+    border-color: #991b1b;
+  }
+}

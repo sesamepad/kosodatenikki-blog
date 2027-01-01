@@ -9,6 +9,7 @@ const AboutPage = lazy(() => import("@/pages/common/AboutPage"));
 const ContactPage = lazy(() => import("@/pages/common/ContactPage"));
 const NotFoundPage = lazy(() => import("@/pages/common/NotFoundPage"));
 const PostDetailPage = lazy(() => import("@/pages/common/PostDetailPage"));
+const PreviewPostPage = lazy(() => import("@/pages/common/PreviewPostPage"));
 const PrivacyPage = lazy(() => import("@/pages/common/PrivacyPage"));
 const DesktopCategoryPostsPage = lazy(
   () => import("@/pages/desktop/DesktopCategoryPostsPage")
@@ -55,6 +56,7 @@ export default function PublicRoutes() {
               path="/post/:category_name/:id"
               element={<PostDetailPage />}
             />
+            <Route path="/preview/:token" element={<PreviewPostPage />} />
             <Route
               path="/tags/:tagName"
               element={

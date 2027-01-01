@@ -2,6 +2,7 @@ import Pagination from "@/components/common/Pagination";
 import { adminApi } from "@/lib/apiClient";
 import "@/styles/admin/ManagePosts.css";
 import type { AdminPostSummary } from "@/types/admin";
+import { formatJstDisplay } from "@/utils/jstDateTime";
 import { useEffect, useState } from "react";
 
 type AdminPostsResponse = {
@@ -42,7 +43,14 @@ export default function AdminPostList() {
       await adminApi.put(`/api/admin/posts/${id}`, { isPublished: !current });
       setPosts((prev) =>
         prev.map((post) =>
-          post.ID === id ? { ...post, STATUS: !current } : post
+          post.ID === id
+            ? {
+                ...post,
+                STATUS: !current,
+                RAW_STATUS: !current ? "released" : "draft",
+                SCHEDULED_AT: null,
+              }
+            : post
         )
       );
     } catch (error) {
@@ -68,6 +76,7 @@ export default function AdminPostList() {
           {Array.isArray(posts) &&
             posts.map((post) => {
               const isPublished = Boolean(post.STATUS);
+              const isScheduled = post.RAW_STATUS === "scheduled";
               return (
                 <tr key={post.ID}>
                   <td>{post.ID}</td>
@@ -87,7 +96,11 @@ export default function AdminPostList() {
                       <span className="toggle-slider" />
                     </label>
                     <span style={{ marginLeft: "0.5rem" }}>
-                      {isPublished ? "公開" : "非公開"}
+                      {isPublished
+                        ? "公開"
+                        : isScheduled
+                          ? `予約中（${formatJstDisplay(post.SCHEDULED_AT)}）`
+                          : "非公開"}
                     </span>
                   </td>
                 </tr>

@@ -4,6 +4,7 @@ import MarkdownToolbar, {
   type EditorViewMode,
   type MarkdownAction,
 } from "@/components/admin/MarkdownToolbar";
+import PreviewSharePanel from "@/components/admin/PreviewSharePanel";
 import { PostCoverImage } from "@/components/admin/Thumbnail";
 import MarkdownRenderer from "@/components/common/MarkdownRenderer";
 import { adminApi } from "@/lib/apiClient";
@@ -24,6 +25,12 @@ import {
   type EditorAutosavePayload,
   type EditorContentSnapshot,
 } from "@/utils/editorAutosave";
+import {
+  dateToJstInputValue,
+  formatJstDisplay,
+  getDefaultScheduleInputJst,
+  jstIsoToInputValue,
+} from "@/utils/jstDateTime";
 import axios from "axios";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -47,6 +54,7 @@ type PostEditorFormProps = {
   heading: string;
   mode?: "create" | "edit";
   postStatus?: string;
+  scheduledAt?: string | null;
   postId: string | number | null;
   initialValues?: PostFormInitialValues;
   requirePostIdForMedia?: boolean;
@@ -82,6 +90,7 @@ export default function PostEditorForm({
   heading,
   mode = "edit",
   postStatus,
+  scheduledAt,
   postId,
   initialValues,
   requirePostIdForMedia = false,
@@ -93,6 +102,18 @@ export default function PostEditorForm({
   const [excerpt, setExcerpt] = useState("");
   const [tags, setTags] = useState<number[]>([]);
   const [markdown, setMarkdown] = useState("");
+
+  // 予約投稿状態（JST 統一）
+  const [currentStatus, setCurrentStatus] = useState<string>(
+    postStatus ?? "draft"
+  );
+  const [savedScheduledAt, setSavedScheduledAt] = useState<string | null>(
+    scheduledAt ?? null
+  );
+  const [scheduledAtInput, setScheduledAtInput] = useState<string>(() =>
+    scheduledAt ? jstIsoToInputValue(scheduledAt) : getDefaultScheduleInputJst()
+  );
+  const [cancelingSchedule, setCancelingSchedule] = useState(false);
 
   const [categories, setCategories] = useState<TaxonomyItem[]>([]);
   const [allTags, setAllTags] = useState<TaxonomyItem[]>([]);
@@ -129,8 +150,23 @@ export default function PostEditorForm({
   const autoSavingRef = useRef(false);
 
   const autosaveKey = getAutosaveStorageKey(mode, postId, hasSavedToServer);
+  // 公開済み記事・予約投稿記事はサーバー自動上書きしない（予約状態の誤解除を防止）
   const isServerAutosaveEnabled =
-    mode === "create" || postStatus === "draft";
+    (mode === "create" && currentStatus === "draft") ||
+    currentStatus === "draft";
+
+  useEffect(() => {
+    if (postStatus) {
+      setCurrentStatus(postStatus);
+    }
+  }, [postStatus]);
+
+  useEffect(() => {
+    setSavedScheduledAt(scheduledAt ?? null);
+    if (scheduledAt) {
+      setScheduledAtInput(jstIsoToInputValue(scheduledAt));
+    }
+  }, [scheduledAt]);
 
   // 新規作成画面の初回マウント時に未保存バックアップを確認
   useEffect(() => {
@@ -432,7 +468,7 @@ export default function PostEditorForm({
   };
 
   const savePost = useCallback(
-    async (processType: "publish" | "draft") => {
+    async (processType: "publish" | "draft" | "schedule") => {
       if (savingRef.current || autoSavingRef.current) return;
 
       if (postId === null || postId === undefined) {
@@ -458,6 +494,31 @@ export default function PostEditorForm({
         return;
       }
 
+      if (processType === "schedule") {
+        if (!scheduledAtInput.trim()) {
+          showNotice("error", "公開予定日時（JST）を入力してください。");
+          return;
+        }
+        const nowJstInput = dateToJstInputValue(new Date());
+        if (scheduledAtInput <= nowJstInput) {
+          showNotice(
+            "error",
+            "公開予定日時は現在時刻（JST）より未来の日時を指定してください。"
+          );
+          return;
+        }
+      }
+
+      if (
+        processType === "draft" &&
+        currentStatus === "scheduled" &&
+        !window.confirm(
+          "一時保存（下書き保存）すると予約投稿が解除され、通常の下書きに戻ります。続けますか？（予約を維持したまま更新する場合は「予約内容を更新」を使用してください）"
+        )
+      ) {
+        return;
+      }
+
       if (processType === "publish") {
         if (!window.confirm("記事を公開しますか？")) {
           return;
@@ -470,24 +531,42 @@ export default function PostEditorForm({
       setNotice(null);
 
       try {
-        const response = await adminApi.post<{ success?: boolean }>(
-          "/api/admin/post",
-          {
-            process_type: processType,
-            id: postId,
-            title,
-            main_text: String(markdown),
-            excerpt,
-            category: categoryID,
-            tags,
-          }
-        );
+        const response = await adminApi.post<{
+          success?: boolean;
+          status?: string;
+          scheduled_at?: string | null;
+        }>("/api/admin/post", {
+          process_type: processType,
+          id: postId,
+          title,
+          main_text: String(markdown),
+          excerpt,
+          category: categoryID,
+          tags,
+          ...(processType === "schedule"
+            ? { scheduled_at: scheduledAtInput }
+            : {}),
+        });
 
         if (response.status === 200 && response.data?.success) {
           const savedTime = formatTime(new Date());
           setLastSavedAt(savedTime);
           setLastSaveSource("manual");
           setServerAutosaveError(false);
+
+          const nextStatus =
+            response.data.status ??
+            (processType === "publish"
+              ? "released"
+              : processType === "schedule"
+                ? "scheduled"
+                : "draft");
+          const nextScheduledAt = response.data.scheduled_at ?? null;
+          setCurrentStatus(nextStatus);
+          setSavedScheduledAt(nextScheduledAt);
+          if (nextScheduledAt) {
+            setScheduledAtInput(jstIsoToInputValue(nextScheduledAt));
+          }
 
           const postKey = getAutosaveStorageKey(mode, postId, true);
           if (mode === "create") {
@@ -508,6 +587,11 @@ export default function PostEditorForm({
           if (processType === "publish") {
             alert("投稿が完了しました");
             navigate("/admin/edit-drafts");
+          } else if (processType === "schedule") {
+            showNotice(
+              "success",
+              `予約投稿を設定しました（公開予定: ${formatJstDisplay(nextScheduledAt)}）`
+            );
           } else {
             // 一時保存時は画面遷移せず、そのまま執筆を継続できる
             showNotice("success", `一時保存しました（${savedTime}）`);
@@ -517,7 +601,9 @@ export default function PostEditorForm({
             "error",
             processType === "publish"
               ? "公開処理に失敗しました。"
-              : "一時保存に失敗しました。"
+              : processType === "schedule"
+                ? "予約投稿の設定に失敗しました。"
+                : "一時保存に失敗しました。"
           );
         }
       } catch (error) {
@@ -541,21 +627,58 @@ export default function PostEditorForm({
       markdown,
       excerpt,
       tags,
+      scheduledAtInput,
+      currentStatus,
       navigate,
     ]
   );
 
-  // Ctrl+S / Cmd+S による一時保存ショートカット
+  const handleCancelSchedule = async () => {
+    if (!postId || cancelingSchedule || savingRef.current) return;
+    if (
+      !window.confirm(
+        "予約投稿を取り消して通常の下書きに戻しますか？"
+      )
+    ) {
+      return;
+    }
+
+    setCancelingSchedule(true);
+    setNotice(null);
+    try {
+      const res = await adminApi.post<{
+        success?: boolean;
+        status?: string;
+        scheduled_at?: string | null;
+      }>(`/api/admin/post/${String(postId)}/cancel-schedule`);
+
+      if (res.status === 200 && res.data?.success) {
+        setCurrentStatus("draft");
+        setSavedScheduledAt(null);
+        showNotice("success", "予約投稿を取り消し、通常の下書きに戻しました。");
+      }
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.data?.error) {
+        showNotice("error", String(error.response.data.error));
+      } else {
+        showNotice("error", "予約の取消に失敗しました。");
+      }
+    } finally {
+      setCancelingSchedule(false);
+    }
+  };
+
+  // Ctrl+S / Cmd+S による一時保存ショートカット（予約中記事は予約内容を維持して保存）
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        savePost("draft");
+        savePost(currentStatus === "scheduled" ? "schedule" : "draft");
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [savePost]);
+  }, [savePost, currentStatus]);
 
   const handleDeletePost = async () => {
     if (!postId || savingRef.current || autoSavingRef.current) return;
@@ -773,7 +896,7 @@ export default function PostEditorForm({
           className: "badge-local",
           text:
             !isServerAutosaveEnabled
-              ? `💾 端末に一時退避済み (${localSavedAt})・公開記事は手動反映`
+              ? `💾 端末に一時退避済み (${localSavedAt})・${currentStatus === "scheduled" ? "予約記事" : "公開記事"}は手動反映`
               : `💾 端末に一時退避済み (${localSavedAt})`,
         };
       }
@@ -797,6 +920,11 @@ export default function PostEditorForm({
       <header className="editor-sticky-bar">
         <div className="editor-sticky-left">
           <h1>{heading}</h1>
+          {currentStatus === "scheduled" && savedScheduledAt && (
+            <span className="editor-save-badge badge-scheduled">
+              🗓 予約中: {formatJstDisplay(savedScheduledAt)}
+            </span>
+          )}
           <span className={`editor-save-badge ${statusBadge.className}`}>
             {statusBadge.text}
           </span>
@@ -1042,6 +1170,69 @@ export default function PostEditorForm({
             </div>
           </div>
         </section>
+
+        {/* 予約投稿設定パネル（下書き・予約中のみ） */}
+        {currentStatus !== "released" && (
+          <section className="editor-workflow-card">
+            <div className="editor-workflow-header">
+              <h2>🗓 予約投稿設定（JST / 日本時間）</h2>
+              {currentStatus === "scheduled" && savedScheduledAt ? (
+                <span className="workflow-status-pill pill-scheduled">
+                  予約中: {formatJstDisplay(savedScheduledAt)}
+                </span>
+              ) : (
+                <span className="editor-workflow-note">
+                  指定した JST 日時を過ぎると自動で公開されます
+                </span>
+              )}
+            </div>
+
+            <div className="schedule-control-row">
+              <label htmlFor="scheduled-at-input" className="schedule-label">
+                公開予定日時（JST）:
+              </label>
+              <input
+                id="scheduled-at-input"
+                type="datetime-local"
+                value={scheduledAtInput}
+                onChange={(e) => setScheduledAtInput(e.target.value)}
+                className="schedule-datetime-input"
+              />
+              <button
+                type="button"
+                className="editor-workflow-btn btn-workflow-primary"
+                onClick={() => savePost("schedule")}
+                disabled={saving || autoSaving || cancelingSchedule}
+              >
+                {currentStatus === "scheduled"
+                  ? "予約日時・内容を更新"
+                  : "この日時で予約投稿"}
+              </button>
+              {currentStatus === "scheduled" && (
+                <button
+                  type="button"
+                  className="editor-workflow-btn btn-workflow-danger"
+                  onClick={handleCancelSchedule}
+                  disabled={saving || autoSaving || cancelingSchedule}
+                >
+                  {cancelingSchedule
+                    ? "取消中..."
+                    : "予約を取り消して下書きに戻す"}
+                </button>
+              )}
+            </div>
+            <p className="editor-workflow-hint">
+              ※過去の日時は指定できません。予約中の記事は公開一覧・検索・sitemap 等には一切表示されません。
+            </p>
+          </section>
+        )}
+
+        {/* 下書きプレビュー共有リンクパネル */}
+        <PreviewSharePanel
+          postId={normalizedPostId}
+          postStatus={currentStatus}
+          hasSavedToServer={hasSavedToServer}
+        />
 
         {/* Markdown エディター＆プレビュー */}
         <section className="editor-workspace">

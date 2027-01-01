@@ -12,6 +12,7 @@ export default function EditPost() {
     PostFormInitialValues | undefined
   >(undefined);
   const [postStatus, setPostStatus] = useState<string | undefined>(undefined);
+  const [scheduledAt, setScheduledAt] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -24,6 +25,7 @@ export default function EditPost() {
         );
         const post = res.data;
         setPostStatus(post.status ?? "draft");
+        setScheduledAt(post.scheduled_at ?? null);
         setInitialValues({
           title: post.title,
           categoryId: post.category_id,
@@ -43,6 +45,7 @@ export default function EditPost() {
       heading="記事編集"
       mode="edit"
       postStatus={postStatus}
+      scheduledAt={scheduledAt}
       postId={id ?? null}
       initialValues={initialValues}
     />

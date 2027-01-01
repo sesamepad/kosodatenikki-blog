@@ -4,6 +4,8 @@ let totpTableMigrationPromise: Promise<void> | null = null;
 let performanceIndexesPromise: Promise<void> | null = null;
 let postExcerptColumnPromise: Promise<void> | null = null;
 let analyticsSchemaPromise: Promise<void> | null = null;
+let scheduledPostColumnPromise: Promise<void> | null = null;
+let previewTokensTablePromise: Promise<void> | null = null;
 
 const PERFORMANCE_INDEXES: Array<{ table: string; sql: string }> = [
   {
@@ -243,9 +245,84 @@ export function ensureAnalyticsSchema(): Promise<void> {
   return analyticsSchemaPromise;
 }
 
+/**
+ * 既存の POSTS テーブルに SCHEDULED_AT カラム（予約公開予定日時・JST ISO-8601）を安全に追加する。
+ */
+export function ensureScheduledPostColumn(): Promise<void> {
+  if (!scheduledPostColumnPromise) {
+    scheduledPostColumnPromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        const postsTable = db
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'POSTS'"
+          )
+          .get() as { name: string } | undefined;
+
+        if (!postsTable) return;
+
+        const columns = db.prepare("PRAGMA table_info(POSTS)").all() as Array<{
+          name: string;
+        }>;
+        const hasScheduledAt = columns.some(
+          (col) => col.name.toUpperCase() === "SCHEDULED_AT"
+        );
+
+        if (!hasScheduledAt) {
+          db.exec("ALTER TABLE POSTS ADD COLUMN SCHEDULED_AT TEXT");
+        }
+
+        db.exec(`
+          CREATE INDEX IF NOT EXISTS IDX_POSTS_STATUS_SCHEDULED_AT
+            ON POSTS (STATUS, SCHEDULED_AT);
+        `);
+      } catch (err) {
+        scheduledPostColumnPromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return scheduledPostColumnPromise;
+}
+
+/**
+ * 既存の SQLite DB に対して下書きプレビュー共有トークンテーブルを安全に追加する。
+ */
+export function ensurePreviewTokensTable(): Promise<void> {
+  if (!previewTokensTablePromise) {
+    previewTokensTablePromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        db.exec(`
+          CREATE TABLE IF NOT EXISTS POST_PREVIEW_TOKENS (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            POST_ID INTEGER NOT NULL,
+            TOKEN_HASH TEXT NOT NULL UNIQUE,
+            EXPIRES_AT TEXT NOT NULL,
+            REVOKED_AT TEXT,
+            CREATED_AT TEXT NOT NULL,
+            FOREIGN KEY (POST_ID) REFERENCES POSTS(ID) ON DELETE CASCADE
+          );
+
+          CREATE INDEX IF NOT EXISTS IDX_POST_PREVIEW_TOKENS_POST_ID
+            ON POST_PREVIEW_TOKENS (POST_ID, REVOKED_AT, EXPIRES_AT);
+        `);
+      } catch (err) {
+        previewTokensTablePromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return previewTokensTablePromise;
+}
+
 export async function ensureDatabaseSchema(): Promise<void> {
   await ensureTotpTables();
   await ensurePostExcerptColumn();
+  await ensureScheduledPostColumn();
+  await ensurePreviewTokensTable();
   await ensureAnalyticsSchema();
   await ensurePerformanceIndexes();
 }

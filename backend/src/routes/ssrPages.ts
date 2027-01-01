@@ -1,10 +1,12 @@
 import express from "express";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { fetchAll, fetchOne } from "../db";
 import { ensurePostExcerptColumn } from "../db/migrations";
 import { isErrnoException } from "../utils/errors";
 import { resolvePostOgImageUrl } from "../utils/ogpImage";
+import { resolveValidPreviewPost } from "../utils/previewTokens";
 import {
   buildBreadcrumbListJsonLd,
   type BreadcrumbItem,
@@ -559,6 +561,62 @@ router.get("/privacy", async (_req, res) => {
   } catch (error) {
     console.error("SSR Privacy ページ描画エラー:", error);
     res.status(503).type("text/plain").send("Service Unavailable");
+  }
+});
+
+const previewPageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: false },
+  keyGenerator: (req) => ipKeyGenerator(req.ip || ""),
+});
+
+// 下書きプレビュー共有ページ（/preview/:token — 常に noindex, nofollow かつトークン非ログ出力）
+router.get("/preview/:token", previewPageLimiter, async (req, res) => {
+  res.set("Content-Type", "text/html; charset=utf-8");
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  res.set("Cache-Control", "no-store");
+  res.set("Referrer-Policy", "no-referrer");
+
+  try {
+    const siteUrl = getSiteUrl();
+    const token = String(req.params.token ?? "");
+    const post = await resolveValidPreviewPost(token);
+    const templateHtml = await getFrontendIndexHtml();
+
+    if (!post) {
+      const html = injectSeoAndBody(templateHtml, {
+        title: "プレビューページが見つかりません",
+        description:
+          "このプレビューリンクは無効か、有効期限が切れています。",
+        canonicalUrl: `${siteUrl}/preview`,
+        robots: "noindex, nofollow",
+        ogType: "website",
+        bodyHtml: wrapSsrPageShell(
+          "<section><h1>プレビューページが見つかりません</h1><p>このプレビューリンクは無効か、有効期限が切れています。</p><p><a href=\"/\">トップページへ戻る</a></p></section>"
+        ),
+      });
+      return res.status(404).send(html);
+    }
+
+    const html = injectSeoAndBody(templateHtml, {
+      title: `【プレビュー】${post.title}`,
+      description: "公開前の下書きプレビューページです。",
+      canonicalUrl: `${siteUrl}/preview`,
+      robots: "noindex, nofollow",
+      ogType: "article",
+      bodyHtml: wrapSsrPageShell(
+        `<section><p>下書きプレビュー（公開前の確認用ページです）</p><h1>${escapeHtml(post.title)}</h1></section>`
+      ),
+    });
+
+    return res.status(200).send(html);
+  } catch {
+    // トークン文字列がログに出力されないよう例外詳細は出さない
+    console.error("SSR 下書きプレビューページ描画エラー");
+    return res.status(503).type("text/plain").send("Service Unavailable");
   }
 });
 

@@ -10,6 +10,7 @@ export type EditPostResponse = {
   category_id: number | null;
   excerpt?: string;
   status?: string;
+  scheduled_at?: string | null;
   tag_ids: number[];
   markdown: string;
   image_paths: string[];
@@ -23,19 +24,39 @@ export type AdminPostSummary = {
   CREATE_DATE: string;
   UPDATE_DATE: string;
   STATUS: boolean | number;
+  RAW_STATUS?: string;
+  SCHEDULED_AT?: string | null;
 };
 
 export type DraftSummary = {
   ID: number;
   TITLE: string;
+  STATUS?: string;
+  SCHEDULED_AT?: string | null;
   UPDATE_DATE: string;
 };
 
 export type DashboardCounts = {
   drafts: number;
+  scheduled?: number;
   posts: number;
   categories: number;
   tags: number;
+};
+
+export type PreviewTokenItem = {
+  id: number;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  status: "active" | "expired" | "revoked";
+};
+
+export type CreatedPreviewTokenResponse = {
+  id: number;
+  previewUrl: string;
+  createdAt: string;
+  expiresAt: string;
 };
 
 export type AnalyticsDays = 7 | 30 | 90 | 365;

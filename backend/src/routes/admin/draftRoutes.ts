@@ -2,26 +2,36 @@ import express from "express";
 import fs from "fs/promises";
 import path from "path";
 import { execute, fetchAll } from "../../db";
+import {
+  ensurePreviewTokensTable,
+  ensureScheduledPostColumn,
+} from "../../db/migrations";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { DraftListRow } from "../../types/db";
 import { getPostDirPath } from "../../utils/postFiles";
 
 const router = express.Router();
 
-// 下書き記事一覧取得API
+// 下書き・予約投稿記事一覧取得API
 router.get("/", verifyToken, async (_req, res) => {
   try {
+    await ensureScheduledPostColumn();
     const sql = `
       SELECT
         ID,
         TITLE,
+        STATUS,
+        SCHEDULED_AT,
         STRFTIME('%Y/%m/%d', UPDATE_DATE) AS UPDATE_DATE
       FROM
         POSTS
       WHERE
-        STATUS = 'draft'
+        STATUS IN ('draft', 'scheduled')
       ORDER BY
-        UPDATE_DATE DESC
+        CASE WHEN STATUS = 'scheduled' THEN 0 ELSE 1 END ASC,
+        CASE WHEN STATUS = 'scheduled' THEN SCHEDULED_AT ELSE NULL END ASC,
+        UPDATE_DATE DESC,
+        ID DESC
     `;
     const rows = await fetchAll<DraftListRow>(sql);
     res.json(rows);
@@ -35,6 +45,10 @@ router.get("/", verifyToken, async (_req, res) => {
 router.delete("/:id", verifyToken, async (req, res) => {
   const id = String(req.params.id);
   try {
+    await ensurePreviewTokensTable();
+    // プレビュートークンを削除
+    await execute("DELETE FROM POST_PREVIEW_TOKENS WHERE POST_ID = ?", [id]);
+
     // DB(POST_TAGS)から削除
     await execute("DELETE FROM POST_TAGS WHERE POST_ID = ?", [id]);
 

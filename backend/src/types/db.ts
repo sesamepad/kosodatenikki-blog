@@ -51,11 +51,15 @@ export type AdminPostListRow = {
   CREATE_DATE: string;
   UPDATE_DATE: string;
   STATUS: number;
+  RAW_STATUS: string;
+  SCHEDULED_AT: string | null;
 };
 
 export type DraftListRow = {
   ID: number;
   TITLE: string;
+  STATUS: string;
+  SCHEDULED_AT: string | null;
   UPDATE_DATE: string;
 };
 
@@ -65,6 +69,7 @@ export type EditPostRow = {
   CATEGORY_ID: number | null;
   EXCERPT: string | null;
   STATUS: string | null;
+  SCHEDULED_AT: string | null;
   TAG_IDS: string | null;
   UPDATE_DATE: string | null;
 };

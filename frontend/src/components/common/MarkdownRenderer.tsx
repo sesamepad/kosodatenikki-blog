@@ -11,6 +11,7 @@ const CodeBlock = lazy(() => import("@/components/common/CodeBlock"));
 type MarkdownRendererProps = {
   content: string;
   postId?: string | number | null;
+  imageBaseUrl?: string;
   emptyFallback?: string;
   enableHeadingIds?: boolean;
 };
@@ -18,6 +19,7 @@ type MarkdownRendererProps = {
 export default function MarkdownRenderer({
   content,
   postId,
+  imageBaseUrl,
   emptyFallback = "",
   enableHeadingIds = false,
 }: MarkdownRendererProps) {
@@ -80,11 +82,15 @@ export default function MarkdownRenderer({
       );
     },
     img({ src = "", alt }) {
-      const isLocalImage = /^[^/]+\.(jpe?g|png|gif|webp)$/i.test(src);
-      const resolvedSrc =
-        isLocalImage && postId !== undefined && postId !== null
-          ? `${API_BASE_URL}/images/${String(postId)}/${src}`
-          : src;
+      const isLocalImage = /^[^/]+\.(jpe?g|png|gif|webp|avif)$/i.test(src);
+      let resolvedSrc = src;
+      if (isLocalImage) {
+        if (imageBaseUrl) {
+          resolvedSrc = `${imageBaseUrl.replace(/\/+$/, "")}/${encodeURIComponent(src)}`;
+        } else if (postId !== undefined && postId !== null) {
+          resolvedSrc = `${API_BASE_URL}/images/${String(postId)}/${src}`;
+        }
+      }
       return (
         <img src={resolvedSrc} alt={alt} loading="lazy" decoding="async" />
       );
