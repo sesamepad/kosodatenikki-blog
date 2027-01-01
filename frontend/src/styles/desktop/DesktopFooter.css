@@ -1,76 +1,64 @@
 .footer {
-  background-color: #ccfe7d;
-  color: #3a3a2c;
-  padding: 30px 20px;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--color-primary);
+  color: var(--color-primary-on-surface);
+  padding: var(--space-8) var(--space-4);
+  font-family: var(--font-sans);
   margin: 0 auto;
   text-align: center;
 }
 
 .footer-logo {
+  max-width: var(--container-max-width);
+  margin: 0 auto var(--space-3);
   text-align: left;
-  padding-left: 10vw;
-  margin-bottom: 10px;
+  padding: 0 var(--space-4);
 }
 
 .footer-logo h2 {
-  font-weight: bold;
-  font-size: 1.8rem;
+  font-weight: 700;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-heading);
   margin: 0;
-  color: #2f2f1f;
+  color: var(--color-primary-on-surface);
 }
 
 .footer-nav {
   display: flex;
   justify-content: center;
-  gap: 30px;
-  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .footer-nav a {
-  color: #556b2f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  min-width: var(--tap-target-min);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-primary-on-surface);
   text-decoration: none;
-  font-size: 0.9rem;
-  transition: color 0.3s ease;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.2s ease;
 }
 
 .footer-nav a:hover {
-  color: #8fbc8f;
+  background-color: var(--color-primary-hover);
+  color: var(--color-primary-on-surface);
+  text-decoration: underline;
 }
 
 .footer-copy {
   display: block;
-  font-size: 0.8rem;
-  color: #4b5320;
+  font-size: var(--text-xs);
+  color: var(--color-primary-on-surface);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .footer-nav {
-    gap: 15px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .footer {
-    background-color: #ccfe7d;
-    color: #000000;
-  }
-
-  .footer-logo h2 {
-    color: #000000;
-  }
-
-  .footer-nav a {
-    color: #a9c975;
-  }
-
-  .footer-nav a:hover {
-    color: #dce775;
-  }
-
-  .footer-copy {
-    color: #252525;
+    gap: var(--space-2);
   }
 }

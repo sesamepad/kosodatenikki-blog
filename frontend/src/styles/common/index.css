@@ -1,16 +1,29 @@
+@import "./tokens.css";
+
 /* ベーススタイル */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Segoe UI",
-    "Roboto", "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-sans);
   font-weight: 400;
-  line-height: 1.6;
-  color: #333;
-  background-color: #fff;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-text);
+  background-color: var(--color-bg);
   margin: 0;
   padding: 0;
 }
 
-/* 見出しの統一感（太字指定） */
+.main-page {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* 見出しの統一感（太字・行間 1.4） */
 h1,
 h2,
 h3,
@@ -19,18 +32,26 @@ h5,
 h6 {
   font-family: inherit;
   font-weight: 700;
-  line-height: 1.4;
-  margin: 0.5em 0;
+  line-height: var(--leading-heading);
+  margin: var(--space-3) 0;
 }
 
-/* ダークモード対応 */
-@media (prefers-color-scheme: dark) {
-  .main-page {
-    background-color: #121212;
-    color: #f1f1f1;
-  }
+a {
+  color: var(--color-primary-text);
+}
 
-  a {
-    color: #80bfff;
-  }
+a:hover {
+  color: var(--color-primary-text-hover);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }

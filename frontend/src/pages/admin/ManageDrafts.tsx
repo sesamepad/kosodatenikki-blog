@@ -77,12 +77,12 @@ export default function ManageDrafts() {
                       <span
                         style={{
                           display: "inline-block",
-                          padding: "0.2rem 0.55rem",
-                          borderRadius: "999px",
-                          backgroundColor: "#e0f2fe",
-                          color: "#0369a1",
-                          fontWeight: 600,
-                          fontSize: "0.85rem",
+                          padding: "var(--space-1) var(--space-2)",
+                          borderRadius: "var(--radius-full)",
+                          backgroundColor: "var(--color-primary-soft)",
+                          color: "var(--color-primary-text)",
+                          fontWeight: 700,
+                          fontSize: "var(--text-sm)",
                         }}
                       >
                         🗓 予約中（{formatJstDisplay(draft.SCHEDULED_AT)}）
@@ -91,12 +91,12 @@ export default function ManageDrafts() {
                       <span
                         style={{
                           display: "inline-block",
-                          padding: "0.2rem 0.55rem",
-                          borderRadius: "999px",
-                          backgroundColor: "#f1f5f9",
-                          color: "#475569",
-                          fontWeight: 600,
-                          fontSize: "0.85rem",
+                          padding: "var(--space-1) var(--space-2)",
+                          borderRadius: "var(--radius-full)",
+                          backgroundColor: "var(--color-surface-subtle)",
+                          color: "var(--color-text-muted)",
+                          fontWeight: 700,
+                          fontSize: "var(--text-sm)",
                         }}
                       >
                         下書き
@@ -114,7 +114,6 @@ export default function ManageDrafts() {
                     {isScheduled && (
                       <button
                         className="delete-button"
-                        style={{ backgroundColor: "#d97706" }}
                         onClick={() => handleCancelSchedule(draft.ID)}
                       >
                         予約取消
@@ -132,7 +131,7 @@ export default function ManageDrafts() {
             })}
           {drafts.length === 0 && (
             <tr>
-              <td colSpan={5} style={{ textAlign: "center", padding: "20px" }}>
+              <td colSpan={5} style={{ textAlign: "center", padding: "var(--space-6)" }}>
                 下書き・予約投稿が存在しません。
               </td>
             </tr>

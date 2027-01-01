@@ -163,28 +163,28 @@ export function buildOgpSvg(params: {
   const titleSvg = lines
     .map(
       (line, idx) =>
-        `<text x="104" y="${startY + idx * lineHeight}" font-size="${fontSize}" font-weight="700" fill="#1f2937" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(line)}</text>`
+        `<text x="104" y="${startY + idx * lineHeight}" font-size="${fontSize}" font-weight="700" fill="#2f3330" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(line)}</text>`
     )
     .join("\n    ");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${OGP_WIDTH}" height="${OGP_HEIGHT}" viewBox="0 0 ${OGP_WIDTH} ${OGP_HEIGHT}">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e9ffb8" />
+      <stop offset="0%" stop-color="#eefad8" />
       <stop offset="55%" stop-color="#ccfe7d" />
-      <stop offset="100%" stop-color="#b7f469" />
+      <stop offset="100%" stop-color="#bef764" />
     </linearGradient>
   </defs>
   <rect width="${OGP_WIDTH}" height="${OGP_HEIGHT}" fill="url(#bgGrad)" />
-  <rect x="44" y="42" width="1112" height="546" rx="28" fill="#ffffff" fill-opacity="0.96" />
+  <rect x="44" y="42" width="1112" height="546" rx="28" fill="#ffffff" fill-opacity="0.97" />
   <rect x="44" y="42" width="1112" height="14" rx="7" fill="#d77b6b" />
-  <rect x="104" y="102" width="${badgeWidth}" height="46" rx="23" fill="#fff1ee" stroke="#d77b6b" stroke-width="2" />
-  <text x="${104 + Math.round(badgeWidth / 2)}" y="133" text-anchor="middle" font-size="24" font-weight="700" fill="#b85645" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(categoryText)}</text>
+  <rect x="104" y="102" width="${badgeWidth}" height="46" rx="23" fill="#fdf2ef" stroke="#d77b6b" stroke-width="2" />
+  <text x="${104 + Math.round(badgeWidth / 2)}" y="133" text-anchor="middle" font-size="24" font-weight="700" fill="#c2410c" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(categoryText)}</text>
   ${titleSvg}
-  <line x1="104" y1="494" x2="1096" y2="494" stroke="#e5e7eb" stroke-width="2" />
+  <line x1="104" y1="494" x2="1096" y2="494" stroke="#e3e6e0" stroke-width="2" />
   <circle cx="122" cy="540" r="14" fill="#d77b6b" />
-  <text x="150" y="549" font-size="28" font-weight="700" fill="#374151" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(SITE_NAME)}</text>
-  <text x="1096" y="548" text-anchor="end" font-size="22" font-weight="400" fill="#6b7280" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${SITE_HOST}</text>
+  <text x="150" y="549" font-size="28" font-weight="700" fill="#2f3330" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${escapeXml(SITE_NAME)}</text>
+  <text x="1096" y="548" text-anchor="end" font-size="22" font-weight="400" fill="#5b6660" font-family="'IPAGothic','IPAexGothic','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">${SITE_HOST}</text>
 </svg>`;
 }
 

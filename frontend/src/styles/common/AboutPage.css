@@ -1,26 +1,36 @@
 .about-container {
-  max-width: 800px;
+  max-width: var(--article-max-width);
   margin: 0 auto;
-  padding: 2rem;
-  font-size: 16px;
-  line-height: 1.8;
+  padding: var(--space-6);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-text);
 }
 
 .about-container h1 {
-  font-size: 2rem;
-  margin-bottom: 1.5rem;
+  font-size: var(--text-h1);
+  line-height: var(--leading-heading);
+  margin-bottom: var(--space-6);
 }
 
 .about-container h2 {
-  font-size: 1.3rem;
-  margin-top: 2rem;
+  font-size: var(--text-xl);
+  line-height: var(--leading-heading);
+  margin-top: var(--space-8);
 }
 
 .about-container ul {
-  padding-left: 1.5rem;
+  padding-left: var(--space-6);
   list-style-type: disc;
+}
+
+.about-container li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target-min);
 }
 
 .profile-img {
   max-width: 50%;
+  border-radius: var(--radius-md);
 }

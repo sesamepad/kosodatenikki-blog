@@ -74,7 +74,7 @@ export default function ContactPage() {
           items={[{ label: "ホーム", to: "/" }, { label: "お問い合わせ" }]}
         />
         <h1>お問い合わせ</h1>
-        <p style={{ fontSize: "0.92rem", marginBottom: "1rem" }}>
+        <p style={{ fontSize: "var(--text-sm)", marginBottom: "var(--space-4)" }}>
           ご入力いただいた個人情報は、お問い合わせへの回答および必要なご連絡のみに使用いたします。詳しくは
           <Link to="/privacy#set-point">プライバシーポリシー</Link>
           をご確認ください。
