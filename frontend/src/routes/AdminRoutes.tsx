@@ -8,6 +8,7 @@ const Analytics = lazy(() => import("@/pages/admin/Analytics"));
 const CreatePost = lazy(() => import("@/pages/admin/CreatePost"));
 const Dashboard = lazy(() => import("@/pages/admin/Dashboard"));
 const EditPost = lazy(() => import("@/pages/admin/EditPost"));
+const LinkCheck = lazy(() => import("@/pages/admin/LinkCheck"));
 const ManageCategories = lazy(() => import("@/pages/admin/ManageCategories"));
 const ManageDrafts = lazy(() => import("@/pages/admin/ManageDrafts"));
 const ManagePosts = lazy(() => import("@/pages/admin/ManagePosts"));
@@ -29,6 +30,7 @@ export default function AdminRoutes() {
         >
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="analytics" element={<Analytics />} />
+          <Route path="link-check" element={<LinkCheck />} />
           <Route path="create-post" element={<CreatePost />} />
           <Route path="edit-drafts" element={<ManageDrafts />} />
           <Route path="edit-post/:id" element={<EditPost />} />

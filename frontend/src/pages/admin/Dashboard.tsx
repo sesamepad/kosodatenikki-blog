@@ -42,6 +42,13 @@ export default function AdminDashboard() {
         </div>
         <div
           className="dashboard-card"
+          onClick={() => navigate("/admin/link-check")}
+        >
+          <h2>🔍 リンクチェック</h2>
+          <p>リンク切れ・画像欠落を確認</p>
+        </div>
+        <div
+          className="dashboard-card"
           onClick={() => navigate("/admin/create-post")}
         >
           <h2>📝 新規作成</h2>

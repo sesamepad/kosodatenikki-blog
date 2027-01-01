@@ -115,3 +115,47 @@ export type AnalyticsResponse = {
   devices: AnalyticsDevice[];
   hasLegacyFallback: boolean;
 };
+
+export type LinkCheckType =
+  | "external_link"
+  | "internal_link"
+  | "external_image"
+  | "local_image"
+  | "cover_image";
+
+export type LinkCheckIssueStatus = "broken" | "warning";
+
+export type LinkCheckRunSummary = {
+  id: number;
+  triggerType: string;
+  status: string;
+  startedAt: string;
+  finishedAt: string | null;
+  postsChecked: number;
+  totalItems: number;
+  okCount: number;
+  brokenCount: number;
+  warningCount: number;
+  errorMessage: string | null;
+};
+
+export type LinkCheckResultItem = {
+  id: number;
+  runId: number;
+  postId: number;
+  postTitle: string;
+  checkType: LinkCheckType;
+  targetUrl: string;
+  resultStatus: LinkCheckIssueStatus;
+  httpStatus: number | null;
+  reason: string;
+  checkedAt: string;
+};
+
+export type LinkCheckReportResponse = {
+  isRunning: boolean;
+  latestRun: LinkCheckRunSummary | null;
+  latestCompletedRun: LinkCheckRunSummary | null;
+  results: LinkCheckResultItem[];
+  recentRuns: LinkCheckRunSummary[];
+};

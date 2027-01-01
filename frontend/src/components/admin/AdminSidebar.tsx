@@ -55,6 +55,9 @@ export default function AdminSidebar() {
           <Link to="/admin/analytics">
             📊 <span className="admin-label">アクセス解析</span>
           </Link>
+          <Link to="/admin/link-check">
+            🔍 <span className="admin-label">リンクチェック</span>
+          </Link>
         </div>
 
         {/* 記事関連 */}
