@@ -1,73 +1,62 @@
 .dashboard-container {
-  padding: 2rem;
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  padding: var(--space-6);
+  color: var(--color-text);
 }
 
 .dashboard-container h1 {
-  margin-bottom: 1.5rem;
-  font-size: 1.8rem;
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-h1);
+  line-height: var(--leading-heading);
 }
 
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
 }
 
 .dashboard-card {
-  background: #ffffff;
-  border: 1px solid #ddd;
-  border-radius: 12px;
-  padding: 1.5rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  min-height: var(--tap-target-min);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease,
+    background-color 0.2s ease, border-color 0.2s ease;
+  box-shadow: var(--shadow-card);
   text-align: center;
 }
 
 .dashboard-card:hover {
-  background: #f0f8ff;
-  transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary-text);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
 }
 
 .dashboard-card h2 {
-  margin-bottom: 0.5rem;
-  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  line-height: var(--leading-heading);
+  color: var(--color-text);
 }
 
 .dashboard-card p {
-  font-size: 1rem;
-  color: #666;
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 768px) {
-  .dashboard-grid {
-    grid-template-columns: repeat(1, 1fr);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
   .dashboard-container {
-    background-color: #121212;
-    color: #eee;
+    padding: var(--space-2);
   }
 
-  .dashboard-card {
-    background: #1e1e1e;
-    border: 1px solid #444;
-    box-shadow: 0 2px 6px rgba(255, 255, 255, 0.05);
-  }
-
-  .dashboard-card:hover {
-    background: #2a3b5a;
-    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
-  }
-
-  .dashboard-card h2 {
-    color: #ddd;
-  }
-
-  .dashboard-card p {
-    color: #aaa;
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
   }
 }

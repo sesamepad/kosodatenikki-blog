@@ -1,44 +1,47 @@
 .mobile-footer {
-  background-color: var(--footer-bg, #f8f8f8);
-  padding: 1rem 0.5rem;
+  background-color: var(--color-primary);
+  color: var(--color-primary-on-surface);
+  padding: var(--space-6) var(--space-4);
   text-align: center;
-  border-top: 1px solid var(--footer-border, #ddd);
+  border-top: 1px solid var(--color-border);
 }
 
 .mobile-footer-logo h3 {
-  font-size: 1.25rem;
-  margin: 0 0 0.5rem 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-heading);
+  margin: 0 0 var(--space-3);
+  color: var(--color-primary-on-surface);
 }
 
 .mobile-footer-nav {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-3);
 }
 
 .mobile-footer-nav a {
-  font-size: 0.85rem;
-  color: var(--footer-link, #333);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  min-width: var(--tap-target-min);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-primary-on-surface);
   text-decoration: none;
+  border-radius: var(--radius-sm);
 }
 
 .mobile-footer-nav a:hover {
+  background-color: var(--color-primary-hover);
+  color: var(--color-primary-on-surface);
   text-decoration: underline;
 }
 
 .mobile-footer-copy {
-  font-size: 0.7rem;
-  color: var(--footer-text, #777);
-}
-
-/* ダークモード対応 */
-@media (prefers-color-scheme: dark) {
-  .mobile-footer {
-    --footer-bg: #1a1a1a;
-    --footer-border: #333;
-    --footer-link: #eee;
-    --footer-text: #aaa;
-  }
+  font-size: var(--text-xs);
+  color: var(--color-primary-on-surface);
 }

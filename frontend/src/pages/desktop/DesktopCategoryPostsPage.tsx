@@ -32,7 +32,7 @@ export default function DesktopCategoryPostsPage() {
         />
         <h2>カテゴリ: {categoryName} の記事一覧</h2>
         {loading && <p>記事を検索しています...</p>}
-        {error && <p style={{ color: "red" }}>{error}</p>}
+        {error && <p style={{ color: "var(--color-danger-text)" }}>{error}</p>}
         {!loading && !error && posts.length === 0 && (
           <p>記事が見つかりませんでした。</p>
         )}

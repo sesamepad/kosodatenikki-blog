@@ -1,0 +1,164 @@
+/* ==========================================================================
+   デザイン共通ルール（Issue #49 確定版トークン）
+   - 柔らかい印象・目に優しい配色（明るい色は面、濃い色は文字）
+   - WCAG AA コントラスト比 4.5:1 以上（ライト・ダーク双方）
+   - 余白: 4px グリッド 8 段階 / 角丸: 5 段階 / 文字: 7 段階 / 影: 3 段階
+   ========================================================================== */
+
+:root {
+  /* 色（役割トークン・ライトモード） */
+  --color-bg: #fafaf7;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f5f0;
+  --color-text: #2f3330;
+  --color-text-muted: #5b6660;
+  --color-border: #e3e6e0;
+
+  /* プライマリ（ライムグリーン系） */
+  --color-primary: #ccfe7d;
+  --color-primary-hover: #bef764;
+  --color-primary-soft: #eefad8;
+  --color-primary-on-surface: #1c2a12;
+  /* ヘッダー専用背景色（バナー画像 banner.png の実測背景色 #cdff7d に完全一致） */
+  --color-header-bg: #cdff7d;
+  --color-primary-text: #4d7c0f;
+  --color-primary-text-hover: #3f6212;
+  --color-primary-btn-bg: #4d7c0f;
+  --color-primary-btn-bg-hover: #3f6212;
+  --color-primary-btn-text: #ffffff;
+
+  /* アクセント（コーラル系） */
+  --color-accent: #d77b6b;
+  --color-accent-soft: #fdf2ef;
+  --color-accent-border: #e8c7be;
+  --color-accent-text: #c2410c;
+  --color-accent-text-hover: #9a3412;
+  --color-accent-btn-bg: #c2410c;
+  --color-accent-btn-bg-hover: #9a3412;
+  --color-accent-btn-text: #ffffff;
+
+  /* 意味色（各 1 色相に統一） */
+  --color-success: #15803d;
+  --color-success-bg: #eaf7ee;
+  --color-success-text: #166534;
+  --color-success-border: #86efac;
+
+  --color-warning: #b45309;
+  --color-warning-bg: #fef7e6;
+  --color-warning-text: #92400e;
+  --color-warning-border: #f59e0b;
+
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fef2f2;
+  --color-danger-text: #991b1b;
+  --color-danger-border: #fca5a5;
+
+  /* フォーカスリング */
+  --focus-ring: 0 0 0 3px rgba(77, 124, 15, 0.25);
+
+  /* 余白（4px グリッド 8 段階） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* 角丸（5 段階） */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* フォント・文字サイズ（7 段階）・行間 */
+  --font-sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+    "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-h1: var(--text-3xl);
+
+  --leading-body: 1.8;
+  --leading-heading: 1.4;
+
+  /* 影（3 段階・文字色系統の柔らかいグレー） */
+  --shadow-card: 0 2px 8px rgba(47, 51, 48, 0.06);
+  --shadow-hover: 0 8px 24px rgba(47, 51, 48, 0.1);
+  --shadow-modal: 0 16px 40px rgba(47, 51, 48, 0.16);
+
+  /* レイアウト・操作 */
+  --container-max-width: 1100px;
+  --article-max-width: 760px;
+  --tap-target-min: 44px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --text-h1: 1.6rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #171a17;
+    --color-surface: #21261f;
+    --color-surface-subtle: #2a3028;
+    --color-text: #e8eae6;
+    --color-text-muted: #adb5ad;
+    --color-border: #363d34;
+
+    /* プライマリ（ダークモードペア） */
+    --color-primary: #a3e635;
+    --color-primary-hover: #bef264;
+    --color-primary-soft: #27361a;
+    --color-primary-on-surface: #1c2a12;
+    /* ヘッダー専用背景色（ダークでもバナー背景 #cdff7d との段差をなくす） */
+    --color-header-bg: #cdff7d;
+    --color-primary-text: #a3e635;
+    --color-primary-text-hover: #bef264;
+    --color-primary-btn-bg: #a3e635;
+    --color-primary-btn-bg-hover: #bef264;
+    --color-primary-btn-text: #1c2a12;
+
+    /* アクセント（ダークモードペア） */
+    --color-accent: #f28b74;
+    --color-accent-soft: #362420;
+    --color-accent-border: #6b433b;
+    --color-accent-text: #ff9c85;
+    --color-accent-text-hover: #ffb4a2;
+    --color-accent-btn-bg: #f28b74;
+    --color-accent-btn-bg-hover: #ffa08b;
+    --color-accent-btn-text: #1f1412;
+
+    /* 意味色（ダークモードペア） */
+    --color-success: #4ade80;
+    --color-success-bg: #173020;
+    --color-success-text: #86efac;
+    --color-success-border: #22c55e;
+
+    --color-warning: #fbbf24;
+    --color-warning-bg: #332510;
+    --color-warning-text: #fde68a;
+    --color-warning-border: #d97706;
+
+    --color-danger: #f87171;
+    --color-danger-bg: #3a1818;
+    --color-danger-text: #fecaca;
+    --color-danger-border: #dc2626;
+
+    --focus-ring: 0 0 0 3px rgba(163, 230, 53, 0.28);
+
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+    --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.38);
+    --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.5);
+  }
+}

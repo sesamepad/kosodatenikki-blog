@@ -1,70 +1,59 @@
 .preview-page-wrapper {
   width: 100%;
+  max-width: var(--article-max-width);
+  margin: 0 auto;
 }
 
 .preview-banner {
-  margin: 0 0 1.1rem;
-  padding: 0.85rem 1.15rem;
-  border-radius: 10px;
-  border: 1px solid #f59e0b;
-  background-color: #fffbeb;
-  color: #78350f;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-warning-border);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 
 .preview-banner-title {
   font-weight: 700;
-  font-size: 0.96rem;
+  font-size: var(--text-base);
+  line-height: var(--leading-heading);
 }
 
 .preview-banner-meta {
-  margin-top: 0.2rem;
-  font-size: 0.83rem;
-  color: #92400e;
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-warning-text);
 }
 
 .preview-status-card {
-  max-width: 720px;
-  margin: 2rem auto;
-  padding: 2rem 1.5rem;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  max-width: var(--article-max-width);
+  margin: var(--space-8) auto;
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
   text-align: center;
-  color: #334155;
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
 }
 
 .preview-not-found h1 {
-  font-size: 1.35rem;
-  margin: 0 0 0.75rem;
-  color: #1e293b;
+  font-size: var(--text-2xl);
+  line-height: var(--leading-heading);
+  margin: 0 0 var(--space-3);
+  color: var(--color-text);
 }
 
 .preview-home-link {
-  display: inline-block;
-  margin-top: 0.5rem;
-  color: #d77b6b;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  min-width: var(--tap-target-min);
+  padding: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  color: var(--color-primary-text);
+  font-weight: 700;
   text-decoration: underline;
-}
-
-@media (prefers-color-scheme: dark) {
-  .preview-banner {
-    background-color: #2e2412;
-    border-color: #b45309;
-    color: #fde68a;
-  }
-
-  .preview-banner-meta {
-    color: #fcd34d;
-  }
-
-  .preview-status-card {
-    background-color: #1e1e1e;
-    border-color: #3a3a3a;
-    color: #e5e7eb;
-  }
-
-  .preview-not-found h1 {
-    color: #f3f4f6;
-  }
+  border-radius: var(--radius-sm);
 }

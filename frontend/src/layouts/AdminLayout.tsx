@@ -4,9 +4,9 @@ import { Outlet } from "react-router-dom";
 
 export default function AdminLayout() {
   return (
-    <div style={{ display: "flex" }}>
+    <div className="admin-layout">
       <Sidebar />
-      <main style={{ flex: 1, padding: "20px" }}>
+      <main className="admin-main">
         <Outlet />
       </main>
     </div>

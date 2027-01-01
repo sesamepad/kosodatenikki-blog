@@ -1,10 +1,11 @@
 # STATUS
 
 最終更新: 2027-01-02
-現在の目標: GitHub Actions の Node 24 対応更新（Issue #46）、Google Drive 自動バックアップ本番設定（Issue #41）、最新 `main` の本番反映、AdSense 再申請の仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
+現在の目標: デザイン統一・CSS設計トークン導入（Issue #49）のPRレビュー、Google Drive 自動バックアップ本番設定（Issue #41）、最新 `main` の本番反映、AdSense 再申請の仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
 
 ## 進行中
-- [ ] GitHub Actions の Node.js 24 対応バージョン更新（Issue #46、PR #53 方針確定済み・マージ後の CI 実行確認待ち）
+- [ ] デザイン統一・CSS設計トークン導入（Issue #49、PR #54 方針確定済み・マージ待ち）
+- [ ] GitHub Actions の Node.js 24 対応バージョン更新（Issue #46、PR #53 マージ済み・CI実行結果確認待ち）
 - [ ] リンク切れ・画像欠落の定期チェック（Issue #42、PR #52 マージ済み・本番反映待ち）
 - [ ] RSS フィード配信（`/feed.xml`・Issue #34、PR #51 マージ済み・本番反映待ち）
 - [ ] 執筆・運用機能（記事の予約投稿 #37・期限付き下書きプレビュー共有リンク #38、PR #50 マージ済み・本番反映待ち）
@@ -13,6 +14,8 @@
 - [ ] DB・画像の Google Drive 自動バックアップ＋復旧手順（Issue #41・PR #43 マージ済み、本番 rclone 認証・systemd timer セットアップ待ち）
 
 ## 完了（直近）
+- 2027-01-02 デザイン統一・CSS設計トークン導入（Issue #49: `tokens.css` 定義［ヘッダー専用 `--color-header-bg: #cdff7d` 含む］・全39 CSS＋一部TSX直書きのトークン移行・Noto Sans JP 400/700統一・ブレークポイント768px統一・OGP画像色トークン整合［案A］・管理サイドバー暗色維持［案A］・モバイルヘッダー非固定＆フル幅バナー・パンくず先頭左端揃え・目次リンク下線整理・再利用可能監査スクリプト `scripts/design-audit.mjs`［固定要素と本文の重なり検知を追加］および `docs/design-audit/` 比較シート保持［案A］）を実装・方針確定（PR #54 マージ待ち） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、Playwright 28パターン（7画面×PC/モバイル×ライト/ダーク）機械チェック（横スクロール 2→0・要素はみ出し 52→0・テキスト溢れ 26→0・タップ範囲不足 366→0・コントラスト不足 137→0・固定要素重なり 0）および変更前後スクリーンショット目視確認を検証
+- 2027-01-02 GitHub Actions の Node.js 24 対応バージョン更新（Issue #46、PR #53 マージ済み） — YAML 構文・各 Action リリースノート破壊的変更有無を確認
 - 2027-01-02 リンク切れ・画像欠落の定期チェック（Issue #42: 毎週日曜 03:00 JST 自動実行・公開記事のみ対象・内部リンク/ローカル画像は DB/FS 直接確認・外部 URL は同時実行2/同一ホスト1秒間隔/10秒タイムアウト/5xx1回リトライ/HEAD→GETフォールバック/リダイレクト5ホップ/明示UA・403等は「要確認」分離・直近12回保持・管理画面専用ページ `/admin/link-check`＋手動実行＋多重実行防止・通知は管理画面表示のみ）を実装・方針確定（PR #52 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB＋ローカルモック HTTP サーバーでの非破壊マイグレーション・壊れたリンク/欠落画像検出・正常非混入・403要確認分類・HEAD→GET/リダイレクト/5xxリトライ/タイムアウト/ホスト間隔・下書き/予約中除外・409多重実行防止・既存ページ回帰を検証
 - 2027-01-02 RSS 2.0 フィード配信（Issue #34: `/feed.xml` 直近20件・抜粋のみ・`guid isPermaLink="true"`・RFC 822 `+0900` JST・XMLエスケープ＋制御文字除去・`application/rss+xml; charset=utf-8`・`public, max-age=600`・Nginx プロキシ追加・初期HTML `<link rel="alternate" type="application/rss+xml">` 注入・フッターUI変更なし）を実装・方針確定（PR #51 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での厳格 XML パース・20件制限/新着順・下書き/予約中/取り下げ除外・特殊文字エスケープ・canonical URL一致・初期HTML alternate リンク・既存ページ回帰を検証
 - 2027-01-01 執筆・運用機能（記事の予約投稿 #37［JST統一 `YYYY-MM-DDTHH:mm:ss+09:00`・毎分cron公開・過去日時400エラー・公開日時は予定日時記録・自動一時保存と非競合］・期限付き下書きプレビュー共有リンク #38［256-bit `base64url` トークン・SHA-256 ハッシュ保存・デフォルト72h（24h/72h/7日/30日）・即時失効・公開/削除後404・トークン検証付き未ログイン画像配信・確認用バナー付きプレビュー・`noindex, nofollow` SSR/Nginx/ヘッダー・レート制限］）を実装・方針確定（PR #50 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB でのマイグレーション・予約公開前後/JST/遅延公開/取消・プレビュー発行/ハッシュ保存/未ログイン画像/期限切れ/失効/公開後404・既存ページ回帰を検証
@@ -25,10 +28,10 @@
 - 2026-12-16 アクセス計測基盤の見直し＋管理画面アクセス解析ダッシュボード実装（Issue #25・PR #26 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での集計・冪等性・API を検証
 
 ## 次にやること（優先順）
-1. GitHub Actions 更新 PR #53（Issue #46）のマージおよび `main` push 後の CI/CD 実行確認（Node 20 非推奨 annotation 解消・3 イメージ push 成功確認）
-2. PR #47・#48・#50・#51・#52 を含む最新 `main` の本番反映（明示指示後に実施）
+1. デザイン統一・CSS設計トークン導入 PR #54（Issue #49）のマージ
+2. PR #47・#48・#50・#51・#52・#53・Issue #49 を含む最新 `main` の CI/CD 完了確認（Node 20 非推奨 annotation 解消含む）および本番反映（明示指示後に実施）
 3. Issue #41 の方針確定後、本番 Raspberry Pi で `rclone` 認証・`/etc/blog-backup/backup.env` 設定・`systemd timer` 登録・初回手動テスト実行を行う
-4. 本番反映後、`/robots.txt`・`/sitemap.xml`・`/feed.xml`・記事初期 HTML・動的 OGP 画像・予約投稿・下書きプレビュー・管理画面 `/admin/link-check` 手動実行の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
+4. 本番反映後、公開ページ・管理画面の見た目、`/robots.txt`・`/sitemap.xml`・`/feed.xml`・記事初期 HTML・動的 OGP 画像・予約投稿・下書きプレビュー・管理画面 `/admin/link-check` 手動実行の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
 5. 記事コンテンツの軽微な品質改善（`#52` の `NISU`→`NICU` 修正、短め記事 `#53`/`#67` の加筆検討、空カテゴリ「料理」の扱い決定）後、伊藤さんが AdSense 管理画面から再申請
 
 ## 詰まっている点・判断待ち

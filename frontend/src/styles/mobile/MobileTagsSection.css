@@ -1,17 +1,19 @@
 .mobile-tags-section {
-  padding: 1rem;
-  background: #ffffff;
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-  margin-bottom: 2rem;
+  margin: 0 var(--space-4) var(--space-8);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-sans);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 
 .mobile-tags-title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 12px;
-  color: #222;
+  font-size: var(--text-xl);
+  line-height: var(--leading-heading);
+  font-weight: 700;
+  margin: 0 0 var(--space-3);
+  color: var(--color-text);
 }
 
 .mobile-tags-list {
@@ -19,8 +21,8 @@
   margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap; /* 横並びで折り返し */
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .mobile-tags-item {
@@ -28,86 +30,35 @@
 }
 
 .mobile-tags-item a {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target-min);
+  min-width: var(--tap-target-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  font-weight: 700;
   text-decoration: none;
-  transition: background-color 0.2s ease, transform 0.15s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.mobile-tags-item:nth-child(even) a {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  border-color: var(--color-accent-border);
 }
 
 .mobile-tags-item a:hover {
+  background-color: var(--color-primary-btn-bg);
+  border-color: var(--color-primary-btn-bg);
+  color: var(--color-primary-btn-text);
   transform: translateY(-1px);
 }
 
 .mobile-tags-name {
   white-space: nowrap;
-}
-
-/* --- nth-childカラー（ライトモード） --- */
-.mobile-tags-item:nth-child(6n + 1) a {
-  background-color: #e0f2fe;
-  color: #0369a1;
-}
-.mobile-tags-item:nth-child(6n + 2) a {
-  background-color: #fce7f3;
-  color: #9d174d;
-}
-.mobile-tags-item:nth-child(6n + 3) a {
-  background-color: #ecfccb;
-  color: #365314;
-}
-.mobile-tags-item:nth-child(6n + 4) a {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-.mobile-tags-item:nth-child(6n + 5) a {
-  background-color: #ede9fe;
-  color: #5b21b6;
-}
-.mobile-tags-item:nth-child(6n) a {
-  background-color: #cffafe;
-  color: #155e75;
-}
-
-/* --- ダークモード用配色 --- */
-@media (prefers-color-scheme: dark) {
-  .mobile-tags-section {
-    background: #1e1e1e;
-    box-shadow: none;
-  }
-
-  .mobile-tags-title {
-    color: #f3f4f6;
-  }
-
-  .mobile-tags-item a {
-    color: #fff; /* 基本文字色 */
-  }
-
-  .mobile-tags-item:nth-child(6n + 1) a {
-    background-color: #0369a1;
-    color: #e0f2fe;
-  }
-  .mobile-tags-item:nth-child(6n + 2) a {
-    background-color: #9d174d;
-    color: #fce7f3;
-  }
-  .mobile-tags-item:nth-child(6n + 3) a {
-    background-color: #365314;
-    color: #ecfccb;
-  }
-  .mobile-tags-item:nth-child(6n + 4) a {
-    background-color: #92400e;
-    color: #fef3c7;
-  }
-  .mobile-tags-item:nth-child(6n + 5) a {
-    background-color: #5b21b6;
-    color: #ede9fe;
-  }
-  .mobile-tags-item:nth-child(6n) a {
-    background-color: #155e75;
-    color: #cffafe;
-  }
 }

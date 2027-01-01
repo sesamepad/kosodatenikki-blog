@@ -35,7 +35,7 @@ export default function MobileTagPostsPage() {
         />
         <h3>タグ: {tagName} の記事一覧</h3>
         {loading && <p>記事を検索しています...</p>}
-        {error && <p style={{ color: "red" }}>{error}</p>}
+        {error && <p style={{ color: "var(--color-danger-text)" }}>{error}</p>}
         {!loading && !error && posts.length === 0 && (
           <p>記事が見つかりませんでした。</p>
         )}
