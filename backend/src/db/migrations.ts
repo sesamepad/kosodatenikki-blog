@@ -6,6 +6,7 @@ let postExcerptColumnPromise: Promise<void> | null = null;
 let analyticsSchemaPromise: Promise<void> | null = null;
 let scheduledPostColumnPromise: Promise<void> | null = null;
 let previewTokensTablePromise: Promise<void> | null = null;
+let linkCheckTablesPromise: Promise<void> | null = null;
 
 const PERFORMANCE_INDEXES: Array<{ table: string; sql: string }> = [
   {
@@ -318,11 +319,62 @@ export function ensurePreviewTokensTable(): Promise<void> {
   return previewTokensTablePromise;
 }
 
+/**
+ * 既存の SQLite DB に対してリンク・画像チェック履歴テーブルを安全に追加する。
+ */
+export function ensureLinkCheckTables(): Promise<void> {
+  if (!linkCheckTablesPromise) {
+    linkCheckTablesPromise = (async () => {
+      const db = await getDBConnection();
+      try {
+        db.exec(`
+          CREATE TABLE IF NOT EXISTS LINK_CHECK_RUNS (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            TRIGGER_TYPE TEXT NOT NULL,
+            STATUS TEXT NOT NULL,
+            STARTED_AT TEXT NOT NULL,
+            FINISHED_AT TEXT,
+            POSTS_CHECKED INTEGER NOT NULL DEFAULT 0,
+            TOTAL_ITEMS INTEGER NOT NULL DEFAULT 0,
+            OK_COUNT INTEGER NOT NULL DEFAULT 0,
+            BROKEN_COUNT INTEGER NOT NULL DEFAULT 0,
+            WARNING_COUNT INTEGER NOT NULL DEFAULT 0,
+            ERROR_MESSAGE TEXT
+          );
+
+          CREATE TABLE IF NOT EXISTS LINK_CHECK_RESULTS (
+            ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            RUN_ID INTEGER NOT NULL,
+            POST_ID INTEGER NOT NULL,
+            POST_TITLE TEXT NOT NULL,
+            CHECK_TYPE TEXT NOT NULL,
+            TARGET_URL TEXT NOT NULL,
+            RESULT_STATUS TEXT NOT NULL,
+            HTTP_STATUS INTEGER,
+            REASON TEXT NOT NULL,
+            CHECKED_AT TEXT NOT NULL,
+            FOREIGN KEY (RUN_ID) REFERENCES LINK_CHECK_RUNS(ID) ON DELETE CASCADE
+          );
+
+          CREATE INDEX IF NOT EXISTS IDX_LINK_CHECK_RESULTS_RUN_STATUS
+            ON LINK_CHECK_RESULTS (RUN_ID, RESULT_STATUS, POST_ID);
+        `);
+      } catch (err) {
+        linkCheckTablesPromise = null;
+        throw err;
+      }
+    })();
+  }
+
+  return linkCheckTablesPromise;
+}
+
 export async function ensureDatabaseSchema(): Promise<void> {
   await ensureTotpTables();
   await ensurePostExcerptColumn();
   await ensureScheduledPostColumn();
   await ensurePreviewTokensTable();
+  await ensureLinkCheckTables();
   await ensureAnalyticsSchema();
   await ensurePerformanceIndexes();
 }
