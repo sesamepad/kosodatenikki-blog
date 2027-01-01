@@ -4,7 +4,7 @@
 現在の目標: GitHub Actions の Node 24 対応更新（Issue #46）、Google Drive 自動バックアップ本番設定（Issue #41）、最新 `main` の本番反映、AdSense 再申請の仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
 
 ## 進行中
-- [ ] GitHub Actions の Node.js 24 対応バージョン更新（Issue #46、ブランチ `chore/update-github-actions`・PRレビュー・マージ後の CI 実行確認待ち）
+- [ ] GitHub Actions の Node.js 24 対応バージョン更新（Issue #46、PR #53 方針確定済み・マージ後の CI 実行確認待ち）
 - [ ] リンク切れ・画像欠落の定期チェック（Issue #42、PR #52 マージ済み・本番反映待ち）
 - [ ] RSS フィード配信（`/feed.xml`・Issue #34、PR #51 マージ済み・本番反映待ち）
 - [ ] 執筆・運用機能（記事の予約投稿 #37・期限付き下書きプレビュー共有リンク #38、PR #50 マージ済み・本番反映待ち）
@@ -25,14 +25,13 @@
 - 2026-12-16 アクセス計測基盤の見直し＋管理画面アクセス解析ダッシュボード実装（Issue #25・PR #26 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での集計・冪等性・API を検証
 
 ## 次にやること（優先順）
-1. GitHub Actions 更新 PR（Issue #46）のマージおよび `main` push 後の CI/CD 実行確認（Node 20 非推奨 annotation 解消・3 イメージ push 成功確認）
+1. GitHub Actions 更新 PR #53（Issue #46）のマージおよび `main` push 後の CI/CD 実行確認（Node 20 非推奨 annotation 解消・3 イメージ push 成功確認）
 2. PR #47・#48・#50・#51・#52 を含む最新 `main` の本番反映（明示指示後に実施）
 3. Issue #41 の方針確定後、本番 Raspberry Pi で `rclone` 認証・`/etc/blog-backup/backup.env` 設定・`systemd timer` 登録・初回手動テスト実行を行う
 4. 本番反映後、`/robots.txt`・`/sitemap.xml`・`/feed.xml`・記事初期 HTML・動的 OGP 画像・予約投稿・下書きプレビュー・管理画面 `/admin/link-check` 手動実行の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
 5. 記事コンテンツの軽微な品質改善（`#52` の `NISU`→`NICU` 修正、短め記事 `#53`/`#67` の加筆検討、空カテゴリ「料理」の扱い決定）後、伊藤さんが AdSense 管理画面から再申請
 
 ## 詰まっている点・判断待ち
-- GitHub Actions のバージョン指定方式（Issue #46） — 案A（推奨デフォルトとして実装済み）: 現行通りメジャータグ指定（`@v7`, `@v4`）を維持（パッチ・マイナーのセキュリティ修正を自動追随、可読性重視）／案B: フルコミット SHA ピン留めへ変更（サプライチェーン対策重視、更新時は手動または Dependabot 等での追随が必要）。決めるのは伊藤さん
 - バックアップの暗号化方式（Issue #41） — 案A（推奨）: `rclone-crypt`（Google Drive 上に暗号化リモートを重ねる）／案B: `openssl`（ローカルで `.tar.gz.enc` に AES-256-CBC PBKDF2 暗号化してから転送）／案C: 暗号化なし（秘密情報を含めない場合のみ可）。決めるのは伊藤さん
 - バックアップ世代数（Issue #41） — 案A（推奨デフォルト）: 日次 30 世代 ＋ 月次 12 世代（計 42 世代）／案B: 日次 14 世代 ＋ 月次 6 世代。決めるのは伊藤さん
 - `.env.production` 等秘密情報のバックアップ含否（Issue #41） — 案A（推奨デフォルト）: 含めない（パスワードマネージャー等で別管理）／案B: 暗号化（案A または 案B）を有効にした上で含める（平文保存はスクリプトで禁止済み）。決めるのは伊藤さん
