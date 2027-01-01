@@ -76,7 +76,7 @@
   color: var(--color-accent-text);
 }
 
-.article-toc-link {
+.article-toc .article-toc-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-target-min);
@@ -88,7 +88,8 @@
   transition: color 0.15s ease;
 }
 
-.article-toc-link:hover {
+.article-toc .article-toc-link:hover,
+.article-toc .article-toc-link:focus-visible {
   color: var(--color-primary-text);
   text-decoration: underline;
 }

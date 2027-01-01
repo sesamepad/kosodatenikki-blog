@@ -536,6 +536,80 @@ async function runMechanicalChecks(page) {
       }
     }
 
+    // 6. Fixed / sticky elements overlapping visible headings or body text (at landing & after scroll)
+    const fixedOverlaps = [];
+    const seenOverlap = new Set();
+
+    function collectFixedOverlaps(scrollLabel) {
+      const vh = window.innerHeight;
+      const fixedEls = [];
+      for (const el of document.querySelectorAll("*")) {
+        if (!isVisible(el)) continue;
+        const st = getComputedStyle(el);
+        if (st.position !== "fixed" && st.position !== "sticky") continue;
+        if (st.pointerEvents === "none") continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        // Skip full-viewport modal backdrops
+        if (rect.width >= vw * 0.9 && rect.height >= vh * 0.9) continue;
+        fixedEls.push({ el, rect, pos: st.position });
+      }
+      if (fixedEls.length === 0) return;
+
+      const textTargets = document.querySelectorAll(
+        "h1, h2, h3, h4, p, li, td, th, blockquote, pre"
+      );
+      for (const target of textTargets) {
+        if (!isVisible(target)) continue;
+        for (const f of fixedEls) {
+          if (f.el === target || f.el.contains(target) || target.contains(f.el)) continue;
+          const tRect = target.getBoundingClientRect();
+          if (tRect.bottom <= 0 || tRect.top >= vh) continue;
+          const quickW = Math.min(f.rect.right, tRect.right) - Math.max(f.rect.left, tRect.left);
+          const quickH = Math.min(f.rect.bottom, tRect.bottom) - Math.max(f.rect.top, tRect.top);
+          if (quickW <= 4 || quickH <= 4) continue;
+
+          // Verify actual rendered text glyph rects overlap the fixed/sticky element
+          let glyphOverlap = false;
+          const tw = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+          let tn;
+          while ((tn = tw.nextNode())) {
+            if (!(tn.nodeValue || "").trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(tn);
+            for (const r of range.getClientRects()) {
+              const ow = Math.min(f.rect.right, r.right) - Math.max(f.rect.left, r.left);
+              const oh = Math.min(f.rect.bottom, r.bottom) - Math.max(f.rect.top, r.top);
+              if (ow > 4 && oh > 4) {
+                glyphOverlap = true;
+                break;
+              }
+            }
+            if (glyphOverlap) break;
+          }
+          if (glyphOverlap) {
+            const key = `${scrollLabel}|${describeEl(f.el)}|${describeEl(target)}`;
+            if (!seenOverlap.has(key)) {
+              seenOverlap.add(key);
+              fixedOverlaps.push({
+                at: scrollLabel,
+                fixed: describeEl(f.el),
+                target: describeEl(target),
+              });
+            }
+          }
+        }
+      }
+    }
+
+    const origScrollY = window.scrollY;
+    collectFixedOverlaps("landing");
+    if (document.documentElement.scrollHeight > window.innerHeight + 100) {
+      window.scrollTo(0, 240);
+      collectFixedOverlaps("scrolled-240px");
+      window.scrollTo(0, origScrollY);
+    }
+
     return {
       horizontalScrollPx,
       overflowingCount: overflowingElements.length,
@@ -547,6 +621,8 @@ async function runMechanicalChecks(page) {
       inlineSmallLinkCount: inlineSmallLinks.length,
       lowContrastCount: lowContrast.length,
       lowContrastSample: lowContrast.slice(0, 10),
+      fixedOverlapCount: fixedOverlaps.length,
+      fixedOverlapSample: fixedOverlaps.slice(0, 10),
     };
   });
 }
@@ -576,6 +652,7 @@ async function main() {
       smallTapTargets: 0,
       inlineSmallLinks: 0,
       lowContrast: 0,
+      fixedOverlaps: 0,
     },
   };
 
@@ -662,6 +739,7 @@ async function main() {
           report.totals.smallTapTargets += checks.smallTapTargetCount;
           report.totals.inlineSmallLinks += checks.inlineSmallLinkCount;
           report.totals.lowContrast += checks.lowContrastCount;
+          report.totals.fixedOverlaps += checks.fixedOverlapCount;
         }
 
         await context.close();

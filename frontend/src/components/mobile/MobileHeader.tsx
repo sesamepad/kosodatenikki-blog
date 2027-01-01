@@ -238,14 +238,6 @@ export default function MobileHeader() {
       )}
 
       <header className="mobile-header">
-        <a href="/">
-          <img
-            src={banner}
-            alt="トップページバナー"
-            className="mobile-header-banner"
-          />
-        </a>
-
         <button
           ref={hamburgerRef}
           className="hamburger-button"
@@ -259,6 +251,14 @@ export default function MobileHeader() {
           <span className="hamburger-line"></span>
           <span className="hamburger-line"></span>
         </button>
+
+        <a href="/" className="mobile-header-brand">
+          <img
+            src={banner}
+            alt="トップページバナー"
+            className="mobile-header-banner"
+          />
+        </a>
 
         <Link
           to="/search"
