@@ -7,6 +7,7 @@ import { ensureDatabaseSchema } from "./db/migrations";
 import adminRoutes from "./routes/admin";
 import checkArticleRouter from "./routes/checkArticle";
 import contactRouter from "./routes/contact";
+import feedRouter from "./routes/feed";
 import ogpRouter from "./routes/ogp";
 import postRouter from "./routes/post";
 import postsRouter from "./routes/posts";
@@ -43,6 +44,7 @@ app.use("/api/check-article", checkArticleRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/ogp", ogpRouter);
 app.use("/api/preview", previewRouter);
+app.use("/feed.xml", feedRouter);
 app.use("/sitemap.xml", sitemapRouter);
 app.use("/", ssrPagesRouter);
 

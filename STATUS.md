@@ -1,16 +1,18 @@
 # STATUS
 
-最終更新: 2027-01-01
-現在の目標: 執筆・運用機能（Issue #37/#38）、Google Drive 自動バックアップ本番設定（Issue #41）、最新 `main` の本番反映、AdSense 再申請の仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
+最終更新: 2027-01-02
+現在の目標: RSS フィード（Issue #34）、Google Drive 自動バックアップ本番設定（Issue #41）、最新 `main` の本番反映、AdSense 再申請の仕上げ。残タスクの正は Google Tasks の【ブログ開発】で、本ファイルと同期する
 
 ## 進行中
-- [ ] 執筆・運用機能（記事の予約投稿 #37・期限付き下書きプレビュー共有リンク #38、PR #50 方針確定済み・マージ・本番反映待ち）
+- [ ] RSS フィード配信（`/feed.xml`・Issue #34、PR #51 方針確定済み・マージ・本番反映待ち）
+- [ ] 執筆・運用機能（記事の予約投稿 #37・期限付き下書きプレビュー共有リンク #38、PR #50 マージ済み・本番反映待ち）
 - [ ] 記事表示・SEO 改善（記事内目次 #31・パンくず＋BreadcrumbList JSON-LD #39・OGP画像自動生成 #36、PR #48 マージ済み・本番反映待ち）
 - [ ] 読者導線強化（記事キーワード検索 #30・前後記事ナビ #32・関連記事精度改善 #40、PR #47 マージ済み・本番反映待ち）
 - [ ] DB・画像の Google Drive 自動バックアップ＋復旧手順（Issue #41・PR #43 マージ済み、本番 rclone 認証・systemd timer セットアップ待ち）
 
 ## 完了（直近）
-- 2027-01-01 執筆・運用機能（記事の予約投稿 #37［JST統一 `YYYY-MM-DDTHH:mm:ss+09:00`・毎分cron公開・過去日時400エラー・公開日時は予定日時記録・自動一時保存と非競合］・期限付き下書きプレビュー共有リンク #38［256-bit `base64url` トークン・SHA-256 ハッシュ保存・デフォルト72h（24h/72h/7日/30日）・即時失効・公開/削除後404・トークン検証付き未ログイン画像配信・確認用バナー付きプレビュー・`noindex, nofollow` SSR/Nginx/ヘッダー・レート制限］）を実装・方針確定（PR #50） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB でのマイグレーション・予約公開前後/JST/遅延公開/取消・プレビュー発行/ハッシュ保存/未ログイン画像/期限切れ/失効/公開後404・既存ページ回帰を検証
+- 2027-01-02 RSS 2.0 フィード配信（Issue #34: `/feed.xml` 直近20件・抜粋のみ・`guid isPermaLink="true"`・RFC 822 `+0900` JST・XMLエスケープ＋制御文字除去・`application/rss+xml; charset=utf-8`・`public, max-age=600`・Nginx プロキシ追加・初期HTML `<link rel="alternate" type="application/rss+xml">` 注入・フッターUI変更なし）を実装・方針確定（PR #51） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での厳格 XML パース・20件制限/新着順・下書き/予約中/取り下げ除外・特殊文字エスケープ・canonical URL一致・初期HTML alternate リンク・既存ページ回帰を検証
+- 2027-01-01 執筆・運用機能（記事の予約投稿 #37［JST統一 `YYYY-MM-DDTHH:mm:ss+09:00`・毎分cron公開・過去日時400エラー・公開日時は予定日時記録・自動一時保存と非競合］・期限付き下書きプレビュー共有リンク #38［256-bit `base64url` トークン・SHA-256 ハッシュ保存・デフォルト72h（24h/72h/7日/30日）・即時失効・公開/削除後404・トークン検証付き未ログイン画像配信・確認用バナー付きプレビュー・`noindex, nofollow` SSR/Nginx/ヘッダー・レート制限］）を実装・方針確定（PR #50 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB でのマイグレーション・予約公開前後/JST/遅延公開/取消・プレビュー発行/ハッシュ保存/未ログイン画像/期限切れ/失効/公開後404・既存ページ回帰を検証
 - 2027-01-01 記事表示・SEO 改善（記事内目次自動生成 #31［h2/h3・2件未満非表示・連番ID `section-N`・本文冒頭折りたたみ初期展開・SSR出力あり］・パンくずリスト＋`BreadcrumbList` JSON-LD #39［記事/カテゴリ/タグ/固定ページ］・OGP画像自動生成 #36［1200×630 PNG・`cover.jpg`優先・ライムグリーン基調カード・`fonts-ipafont-gothic`・キャッシュ＆記事更新追随・下書き404］）を実装・方針確定（PR #48 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での SSR/API/OGP画像生成（1200×630 PNG・キャッシュ更新・下書き404）・JSON-LD妥当性・FE/BE目次抽出一致・既存ページ回帰を検証
 - 2027-01-01 読者導線強化（記事キーワード検索 #30［新着順・Markdown記法除去本文］・前後記事ナビゲーション #32［関連記事の前・文言「← 古い記事 / 新しい記事 →」］・関連記事スコアリング改善 #40［共通タグ×10＋同カテゴリ×6＋新しさ最大3点］）を実装・方針確定（PR #47 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での検索・前後ナビ・関連記事・既存ページ回帰を検証
 - 2026-12-31 アップロード画像の自動最適化（最大幅 本文1920px/サムネイル1200px・EXIF回転＆メタデータ除去・新規本文WebP変換・サムネイル`cover.jpg`最適化・最適化後のみ保存・新規分から段階適用・失敗時フォールバック）を実装（Issue #35・PR #45 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト画像で実測検証
@@ -20,10 +22,10 @@
 - 2026-12-16 アクセス計測基盤の見直し＋管理画面アクセス解析ダッシュボード実装（Issue #25・PR #26 マージ済み） — `backend` `npm run build`、`frontend` `npm run build` / `npm run lint`、テスト用 DB での集計・冪等性・API を検証
 
 ## 次にやること（優先順）
-1. 執筆・運用 PR #50（Issue #37/#38）のマージおよび本番反映（明示指示後に実施）
-2. PR #47（読者導線）・PR #48（記事表示・SEO）を含む最新 `main` の本番反映（明示指示後に実施）
+1. RSS フィード PR #51（Issue #34）のマージおよび本番反映（明示指示後に実施）
+2. PR #47・#48・#50 を含む最新 `main` の本番反映（明示指示後に実施）
 3. Issue #41 の方針確定後、本番 Raspberry Pi で `rclone` 認証・`/etc/blog-backup/backup.env` 設定・`systemd timer` 登録・初回手動テスト実行を行う
-4. 本番反映後、`/robots.txt`・`/sitemap.xml`・記事初期 HTML・動的 OGP 画像・予約投稿 scheduler・下書きプレビュー（`/preview/:token`）の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
+4. 本番反映後、`/robots.txt`・`/sitemap.xml`・`/feed.xml`・記事初期 HTML・動的 OGP 画像・予約投稿 scheduler・下書きプレビュー（`/preview/:token`）の疎通確認、Google Search Console へのサイトマップ送信・インデックス確認
 5. 記事コンテンツの軽微な品質改善（`#52` の `NISU`→`NICU` 修正、短め記事 `#53`/`#67` の加筆検討、空カテゴリ「料理」の扱い決定）後、伊藤さんが AdSense 管理画面から再申請
 
 ## 詰まっている点・判断待ち
