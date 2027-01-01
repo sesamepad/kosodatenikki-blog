@@ -485,6 +485,7 @@ export type SsrRenderOptions = {
   ogType?: "website" | "article";
   ogImage?: string;
   robots?: string;
+  includeRssLink?: boolean;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
   bodyHtml: string;
 };
@@ -508,9 +509,17 @@ export function injectSeoAndBody(
   const ogType = options.ogType ?? "website";
   const twitterCard = options.ogImage ? "summary_large_image" : "summary";
 
+  const includeRssLink = options.includeRssLink ?? true;
+  const rssFeedUrl = `${getSiteUrl()}/feed.xml`;
+
   const metaTags: string[] = [
     `<meta name="description" content="${escapeHtml(cleanDescription)}" />`,
     `<link rel="canonical" href="${escapeHtml(options.canonicalUrl)}" />`,
+    ...(includeRssLink
+      ? [
+          `<link rel="alternate" type="application/rss+xml" title="${SITE_NAME}" href="${escapeHtml(rssFeedUrl)}" />`,
+        ]
+      : []),
     ...(options.robots
       ? [`<meta name="robots" content="${escapeHtml(options.robots)}" />`]
       : []),

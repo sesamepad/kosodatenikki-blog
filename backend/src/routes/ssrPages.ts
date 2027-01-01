@@ -593,6 +593,7 @@ router.get("/preview/:token", previewPageLimiter, async (req, res) => {
           "このプレビューリンクは無効か、有効期限が切れています。",
         canonicalUrl: `${siteUrl}/preview`,
         robots: "noindex, nofollow",
+        includeRssLink: false,
         ogType: "website",
         bodyHtml: wrapSsrPageShell(
           "<section><h1>プレビューページが見つかりません</h1><p>このプレビューリンクは無効か、有効期限が切れています。</p><p><a href=\"/\">トップページへ戻る</a></p></section>"
@@ -606,6 +607,7 @@ router.get("/preview/:token", previewPageLimiter, async (req, res) => {
       description: "公開前の下書きプレビューページです。",
       canonicalUrl: `${siteUrl}/preview`,
       robots: "noindex, nofollow",
+      includeRssLink: false,
       ogType: "article",
       bodyHtml: wrapSsrPageShell(
         `<section><p>下書きプレビュー（公開前の確認用ページです）</p><h1>${escapeHtml(post.title)}</h1></section>`
