@@ -1,7 +1,13 @@
 import express from "express";
 import { execute, fetchAll, fetchOne } from "../../db";
+import {
+  ensurePreviewTokensTable,
+  ensureScheduledPostColumn,
+} from "../../db/migrations";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { AdminPostListRow, CountRow } from "../../types/db";
+import { formatJstIso } from "../../utils/scheduledPosts";
+import { createTags } from "../../utils/tagList";
 
 const router = express.Router();
 
@@ -10,6 +16,7 @@ router.get("/", verifyToken, async (req, res) => {
   const limit = parseInt(req.query.limit as string, 10) || 20;
   const offset = (page - 1) * limit;
   try {
+    await ensureScheduledPostColumn();
     // 記事一覧を取得する
     const sql = `
       SELECT
@@ -21,7 +28,9 @@ router.get("/", verifyToken, async (req, res) => {
         CASE a.STATUS
           WHEN 'released' THEN TRUE
           ELSE FALSE
-        END AS STATUS
+        END AS STATUS,
+        a.STATUS AS RAW_STATUS,
+        a.SCHEDULED_AT AS SCHEDULED_AT
       FROM
         POSTS a
       LEFT JOIN CATEGORIES b
@@ -57,12 +66,16 @@ router.put("/:id", verifyToken, async (req, res) => {
   }
 
   try {
+    await ensureScheduledPostColumn();
+    await ensurePreviewTokensTable();
+
     const status = isPublished ? "released" : "draft";
     const sql = `
       UPDATE
         POSTS
       SET
         STATUS = ?,
+        SCHEDULED_AT = NULL,
         UPDATE_DATE = CURRENT_TIMESTAMP
       WHERE
         ID = ?
@@ -70,7 +83,19 @@ router.put("/:id", verifyToken, async (req, res) => {
 
     await execute(sql, [status, id]);
 
-    res.status(200).json({ message: "更新性向", id, status });
+    if (status === "released") {
+      await execute(
+        `
+        UPDATE POST_PREVIEW_TOKENS
+        SET REVOKED_AT = ?
+        WHERE POST_ID = ? AND REVOKED_AT IS NULL
+        `,
+        [formatJstIso(), id]
+      );
+      await createTags();
+    }
+
+    res.status(200).json({ message: "更新成功", id, status, scheduled_at: null });
   } catch (error) {
     console.error("ステータス更新エラー:", error);
     res.status(500).json({ error: "ステータス更新失敗" });

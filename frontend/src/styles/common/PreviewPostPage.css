@@ -1,0 +1,70 @@
+.preview-page-wrapper {
+  width: 100%;
+}
+
+.preview-banner {
+  margin: 0 0 1.1rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: 10px;
+  border: 1px solid #f59e0b;
+  background-color: #fffbeb;
+  color: #78350f;
+}
+
+.preview-banner-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.preview-banner-meta {
+  margin-top: 0.2rem;
+  font-size: 0.83rem;
+  color: #92400e;
+}
+
+.preview-status-card {
+  max-width: 720px;
+  margin: 2rem auto;
+  padding: 2rem 1.5rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  text-align: center;
+  color: #334155;
+}
+
+.preview-not-found h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.75rem;
+  color: #1e293b;
+}
+
+.preview-home-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #d77b6b;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  .preview-banner {
+    background-color: #2e2412;
+    border-color: #b45309;
+    color: #fde68a;
+  }
+
+  .preview-banner-meta {
+    color: #fcd34d;
+  }
+
+  .preview-status-card {
+    background-color: #1e1e1e;
+    border-color: #3a3a3a;
+    color: #e5e7eb;
+  }
+
+  .preview-not-found h1 {
+    color: #f3f4f6;
+  }
+}

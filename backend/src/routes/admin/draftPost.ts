@@ -4,7 +4,11 @@ import * as fs from "fs/promises";
 import path from "path";
 import removeMarkdown from "remove-markdown";
 import { execute, fetchOne } from "../../db";
-import { ensurePostExcerptColumn } from "../../db/migrations";
+import {
+  ensurePostExcerptColumn,
+  ensurePreviewTokensTable,
+  ensureScheduledPostColumn,
+} from "../../db/migrations";
 import { verifyToken } from "../../middleware/authMiddleware";
 import { CategoryNameEnRow, EditPostRow } from "../../types/db";
 import {
@@ -12,6 +16,10 @@ import {
   getPostImageFilenames,
   truncateStringToBytes,
 } from "../../utils/postFiles";
+import {
+  formatJstIso,
+  parseJstDateTimeInput,
+} from "../../utils/scheduledPosts";
 import { createTags } from "../../utils/tagList";
 
 const router = express.Router();
@@ -22,6 +30,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
 
   try {
     await ensurePostExcerptColumn();
+    await ensureScheduledPostColumn();
 
     const sql = `
       SELECT
@@ -30,6 +39,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
         a.CATEGORY_ID AS CATEGORY_ID,
         a.EXCERPT AS EXCERPT,
         a.STATUS AS STATUS,
+        a.SCHEDULED_AT AS SCHEDULED_AT,
         GROUP_CONCAT(b.TAG_ID, ',') AS TAG_IDS,
         STRFTIME('%Y/%m/%d', a.UPDATE_DATE) AS UPDATE_DATE
       FROM (
@@ -64,6 +74,7 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
       category_id: post.CATEGORY_ID,
       excerpt: post.EXCERPT ?? "",
       status: post.STATUS ?? "draft",
+      scheduled_at: post.SCHEDULED_AT ?? null,
       tag_ids: tagIds,
       markdown,
       image_paths: imageList,
@@ -76,8 +87,16 @@ router.get("/:id/edit", verifyToken, async (req, res) => {
 });
 
 router.post("/", verifyToken, async (req, res) => {
-  const { process_type, id, title, main_text, category, tags, excerpt } =
-    req.body;
+  const {
+    process_type,
+    id,
+    title,
+    main_text,
+    category,
+    tags,
+    excerpt,
+    scheduled_at,
+  } = req.body;
 
   // 抜粋文の正規化・文字数チェック（空文字の場合は NULL にして自動フォールバック）
   let normalizedExcerpt: string | null = null;
@@ -93,9 +112,37 @@ router.post("/", verifyToken, async (req, res) => {
     }
   }
 
+  // 予約投稿時の公開予定日時（JST）バリデーション（過去・現在日時はエラー）
+  let status: "released" | "scheduled" | "draft" = "draft";
+  let normalizedScheduledAt: string | null = null;
+
+  if (process_type === "publish") {
+    status = "released";
+    normalizedScheduledAt = null;
+  } else if (process_type === "schedule") {
+    const parsed = parseJstDateTimeInput(scheduled_at);
+    if (!parsed) {
+      return res.status(400).json({
+        error: "公開予定日時を正しい形式（JST）で入力してください",
+      });
+    }
+    if (parsed.epochMs <= Date.now()) {
+      return res.status(400).json({
+        error: "公開予定日時は現在時刻（JST）より未来の日時を指定してください",
+      });
+    }
+    status = "scheduled";
+    normalizedScheduledAt = parsed.jstIso;
+  } else {
+    status = "draft";
+    normalizedScheduledAt = null;
+  }
+
   // postsテーブルを追加・更新する
   try {
     await ensurePostExcerptColumn();
+    await ensureScheduledPostColumn();
+    await ensurePreviewTokensTable();
 
     // SLUGを取得するためにカテゴリ名を取得する
     const categoryRow = await fetchOne<CategoryNameEnRow>(
@@ -108,7 +155,6 @@ router.post("/", verifyToken, async (req, res) => {
         .json({ error: "指定されたカテゴリが見つかりません" });
     }
 
-    const status = process_type === "publish" ? "released" : "draft";
     const slug = `${categoryRow.NAME_EN}/${id}`;
     const abridgementMain = truncateStringToBytes(
       removeMarkdown(String(main_text ?? "")),
@@ -118,11 +164,11 @@ router.post("/", verifyToken, async (req, res) => {
     const sql = `
       INSERT INTO POSTS(
         ID, CATEGORY_ID, TITLE,
-        SLUG, MAIN_TEXT, EXCERPT, STATUS,
+        SLUG, MAIN_TEXT, EXCERPT, STATUS, SCHEDULED_AT,
         CREATE_DATE, UPDATE_DATE
       ) VALUES (
         ?, ?, ?,
-        ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
       )
       ON CONFLICT(ID) DO UPDATE SET
@@ -132,6 +178,7 @@ router.post("/", verifyToken, async (req, res) => {
         MAIN_TEXT = ?,
         EXCERPT = ?,
         STATUS = ?,
+        SCHEDULED_AT = ?,
         UPDATE_DATE = CURRENT_TIMESTAMP
     `;
     await execute(sql, [
@@ -142,12 +189,14 @@ router.post("/", verifyToken, async (req, res) => {
       abridgementMain,
       normalizedExcerpt,
       status,
+      normalizedScheduledAt,
       category,
       title,
       slug,
       abridgementMain,
       normalizedExcerpt,
       status,
+      normalizedScheduledAt,
     ]);
 
     // タグは削除して入れ直す
@@ -169,15 +218,69 @@ router.post("/", verifyToken, async (req, res) => {
     await fs.mkdir(path.dirname(markdownPath), { recursive: true });
     await fs.writeFile(markdownPath, String(main_text ?? ""), "utf-8");
 
-    // tags.jsonを作成する処理
+    // 公開時は有効な下書きプレビューリンクを自動失効させ、tags.json を更新する
     if (status === "released") {
+      await execute(
+        `
+        UPDATE POST_PREVIEW_TOKENS
+        SET REVOKED_AT = ?
+        WHERE POST_ID = ? AND REVOKED_AT IS NULL
+        `,
+        [formatJstIso(), id]
+      );
       await createTags();
     }
 
-    res.status(200).json({ success: true });
+    res.status(200).json({
+      success: true,
+      status,
+      scheduled_at: normalizedScheduledAt,
+    });
   } catch (error) {
     console.error("記事保存エラー:", error);
     res.status(500).json({ error: "記事の保存に失敗しました" });
+  }
+});
+
+// 予約投稿の取消（通常の下書きへ戻す）
+router.post("/:id/cancel-schedule", verifyToken, async (req, res) => {
+  const id = String(req.params.id);
+
+  try {
+    await ensureScheduledPostColumn();
+    const existing = await fetchOne<{ ID: number; STATUS: string }>(
+      "SELECT ID, STATUS FROM POSTS WHERE ID = ?",
+      [id]
+    );
+    if (!existing) {
+      return res.status(404).json({ error: "記事が見つかりません" });
+    }
+    if (existing.STATUS !== "scheduled") {
+      return res
+        .status(400)
+        .json({ error: "この記事は予約投稿状態ではありません" });
+    }
+
+    await execute(
+      `
+      UPDATE POSTS
+      SET
+        STATUS = 'draft',
+        SCHEDULED_AT = NULL,
+        UPDATE_DATE = CURRENT_TIMESTAMP
+      WHERE ID = ? AND STATUS = 'scheduled'
+      `,
+      [id]
+    );
+
+    res.status(200).json({
+      success: true,
+      status: "draft",
+      scheduled_at: null,
+    });
+  } catch (error) {
+    console.error("予約取消エラー:", error);
+    res.status(500).json({ error: "予約の取消に失敗しました" });
   }
 });
 
@@ -185,6 +288,9 @@ router.delete("/:id", verifyToken, async (req, res) => {
   const id = String(req.params.id);
 
   try {
+    await ensurePreviewTokensTable();
+    // プレビュートークンを削除
+    await execute("DELETE FROM POST_PREVIEW_TOKENS WHERE POST_ID = ?", [id]);
     // POST_TAGSテーブルから削除
     await execute("DELETE FROM POST_TAGS WHERE POST_ID = ?", [id]);
     // POSTテーブルから削除

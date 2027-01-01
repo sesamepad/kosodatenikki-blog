@@ -10,6 +10,7 @@ import contactRouter from "./routes/contact";
 import ogpRouter from "./routes/ogp";
 import postRouter from "./routes/post";
 import postsRouter from "./routes/posts";
+import previewRouter from "./routes/preview";
 import relationPostsRouter from "./routes/relationPosts";
 import sitemapRouter from "./routes/sitemap";
 import ssrPagesRouter from "./routes/ssrPages";
@@ -41,6 +42,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/check-article", checkArticleRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/ogp", ogpRouter);
+app.use("/api/preview", previewRouter);
 app.use("/sitemap.xml", sitemapRouter);
 app.use("/", ssrPagesRouter);
 

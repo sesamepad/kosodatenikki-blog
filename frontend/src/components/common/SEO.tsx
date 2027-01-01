@@ -5,6 +5,8 @@ type SEOProps = {
   image?: string;
   type?: "website" | "article";
   noindex?: boolean;
+  robots?: string;
+  omitCanonical?: boolean;
 };
 
 export default function SEO({
@@ -14,6 +16,8 @@ export default function SEO({
   image,
   type = "website",
   noindex = false,
+  robots,
+  omitCanonical = false,
 }: SEOProps) {
   const siteName = "ちゃそママ子育て日記";
   const trimmedUrl = url?.trim();
@@ -23,13 +27,14 @@ export default function SEO({
       : typeof window !== "undefined"
         ? window.location.href
         : "https://kosodatenikki.jp/";
+  const robotsContent = robots ?? (noindex ? "noindex, follow" : undefined);
 
   return (
     <>
       <title>{`${title} | ${siteName}`}</title>
       <meta name="description" content={description} />
-      <link rel="canonical" href={pageUrl} />
-      {noindex && <meta name="robots" content="noindex, follow" />}
+      {!omitCanonical && <link rel="canonical" href={pageUrl} />}
+      {robotsContent && <meta name="robots" content={robotsContent} />}
 
       {/* OGP */}
       <meta property="og:site_name" content={siteName} />
@@ -37,7 +42,7 @@ export default function SEO({
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={pageUrl} />
+      {!omitCanonical && <meta property="og:url" content={pageUrl} />}
       {image && <meta property="og:image" content={image} />}
 
       {/* Twitterカード */}

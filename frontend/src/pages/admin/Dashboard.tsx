@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 export default function AdminDashboard() {
   const [counts, setCounts] = useState<DashboardCounts>({
     drafts: 0,
+    scheduled: 0,
     posts: 0,
     categories: 0,
     tags: 0,
@@ -50,7 +51,12 @@ export default function AdminDashboard() {
           onClick={() => navigate("/admin/edit-drafts")}
         >
           <h2>✏️ 下書き一覧</h2>
-          <p>{counts.drafts} 件</p>
+          <p>
+            {counts.drafts} 件
+            {(counts.scheduled ?? 0) > 0
+              ? `（予約中 ${counts.scheduled} 件）`
+              : ""}
+          </p>
         </div>
         <div
           className="dashboard-card"

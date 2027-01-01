@@ -8,10 +8,13 @@ const router = express.Router();
 router.get("/", verifyToken, async (_req, res) => {
   try {
     const drafts = await fetchOne<CountRow>(
-      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS = 'draft'"
+      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS IN ('draft', 'scheduled')"
+    );
+    const scheduled = await fetchOne<CountRow>(
+      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS = 'scheduled'"
     );
     const posts = await fetchOne<CountRow>(
-      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS != 'draft'"
+      "SELECT COUNT(*) AS COUNTA FROM POSTS WHERE STATUS = 'released'"
     );
     const categories = await fetchOne<CountRow>(
       "SELECT COUNT(*) AS COUNTA FROM CATEGORIES"
@@ -22,6 +25,7 @@ router.get("/", verifyToken, async (_req, res) => {
 
     res.json({
       drafts: drafts?.COUNTA ?? 0,
+      scheduled: scheduled?.COUNTA ?? 0,
       posts: posts?.COUNTA ?? 0,
       categories: categories?.COUNTA ?? 0,
       tags: tags?.COUNTA ?? 0,
