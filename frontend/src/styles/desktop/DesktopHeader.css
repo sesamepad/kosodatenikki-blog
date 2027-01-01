@@ -2,7 +2,7 @@
   text-align: center;
   margin-bottom: var(--space-6);
   font-family: var(--font-sans);
-  background-color: var(--color-primary);
+  background-color: var(--color-header-bg);
   color: var(--color-primary-on-surface);
   max-width: 100%;
   width: 100%;

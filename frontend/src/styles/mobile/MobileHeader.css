@@ -1,13 +1,9 @@
-/* ヘッダー全体 */
+/* ヘッダー全体（非固定・バナー背景色と完全一致） */
 .mobile-header {
   position: relative;
   width: 100%;
-  background-color: var(--color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2);
+  background-color: var(--color-header-bg);
+  display: block;
   z-index: 1100;
 }
 
@@ -17,27 +13,25 @@
 }
 
 .mobile-header-brand {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  width: 100%;
   min-height: var(--tap-target-min);
 }
 
-/* バナー画像 */
+/* バナー画像（フル幅で存在感を維持。左右各約16%の余白にボタンを配置） */
 .mobile-header-banner {
   display: block;
-  max-width: 100%;
-  max-height: 64px;
-  width: auto;
+  width: 100%;
   height: auto;
   object-fit: contain;
 }
 
-/* ハンバーガーボタン（44x44px タップ領域確保・ヘッダー内配置） */
+/* ハンバーガーボタン（44x44px タップ領域確保・ヘッダー内左余白に配置、非固定） */
 .hamburger-button {
-  flex-shrink: 0;
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  transform: translateY(-50%);
   width: var(--tap-target-min);
   height: var(--tap-target-min);
   display: flex;
@@ -51,6 +45,7 @@
   box-shadow: var(--shadow-card);
   cursor: pointer;
   padding: var(--space-2);
+  z-index: 2;
 }
 
 .hamburger-line {
@@ -65,8 +60,12 @@
   background-color: var(--color-primary-text);
 }
 
+/* 検索ボタン（44x44px タップ領域確保・ヘッダー内右余白に配置、非固定） */
 .mobile-search-link {
-  flex-shrink: 0;
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  transform: translateY(-50%);
   width: var(--tap-target-min);
   height: var(--tap-target-min);
   display: flex;
@@ -79,6 +78,7 @@
   color: var(--color-text);
   text-decoration: none;
   font-size: var(--text-base);
+  z-index: 2;
 }
 
 .mobile-sidebar-search {

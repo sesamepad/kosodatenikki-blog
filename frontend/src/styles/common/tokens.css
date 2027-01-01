@@ -19,6 +19,8 @@
   --color-primary-hover: #bef764;
   --color-primary-soft: #eefad8;
   --color-primary-on-surface: #1c2a12;
+  /* ヘッダー専用背景色（バナー画像 banner.png の実測背景色 #cdff7d に完全一致） */
+  --color-header-bg: #cdff7d;
   --color-primary-text: #4d7c0f;
   --color-primary-text-hover: #3f6212;
   --color-primary-btn-bg: #4d7c0f;
@@ -119,6 +121,8 @@
     --color-primary-hover: #bef264;
     --color-primary-soft: #27361a;
     --color-primary-on-surface: #1c2a12;
+    /* ヘッダー専用背景色（ダークでもバナー背景 #cdff7d との段差をなくす） */
+    --color-header-bg: #cdff7d;
     --color-primary-text: #a3e635;
     --color-primary-text-hover: #bef264;
     --color-primary-btn-bg: #a3e635;
