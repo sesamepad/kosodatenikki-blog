@@ -17,7 +17,9 @@ export default function MobileHomePage() {
     <>
       <SEO
         title={"記事一覧"}
-        description={"子育てや趣味や旅行に関する記事をブログにしています。"}
+        description={
+          "一児のママ・ちゃそママが綴る子育て日記ブログ。日々の子育てや暮らし、子連れ旅行レポなどを実体験ベースで発信しています。"
+        }
         url={""}
         image={banner}
       />

@@ -2,7 +2,7 @@ import { getSiteUrl } from "./ssrHtml";
 
 export const RSS_SITE_NAME = "ちゃそママ子育て日記";
 export const RSS_SITE_DESCRIPTION =
-  "一児のママ・ちゃそママが綴る子育て日記ブログ。日々の子育てや暮らし、子連れ旅行レポ、料理レシピなどを実体験ベースで発信しています。";
+  "一児のママ・ちゃそママが綴る子育て日記ブログ。日々の子育てや暮らし、子連れ旅行レポなどを実体験ベースで発信しています。";
 export const RSS_FEED_LIMIT = 20;
 
 const JST_TIMEZONE = "Asia/Tokyo";

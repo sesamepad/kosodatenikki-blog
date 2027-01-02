@@ -123,6 +123,17 @@ router.get("/", async (req: express.Request, res: express.Response) => {
 
     const countResult = await fetchOne<CountRow>(countSql, filterParams);
     const totalPosts = countResult?.COUNTA ?? 0;
+
+    // 公開記事が0件または存在しないカテゴリ指定時は 404 を返す（空カテゴリを200で残さない）
+    if (category && category.trim().length > 0 && totalPosts === 0) {
+      res.set("Cache-Control", "no-store");
+      return res.status(404).json({
+        error: "指定されたカテゴリは見つかりませんでした。",
+        posts: [],
+        totalPages: 0,
+      });
+    }
+
     const totalPages = Math.ceil(totalPosts / limit);
 
     res.set("Cache-Control", "public, max-age=60");

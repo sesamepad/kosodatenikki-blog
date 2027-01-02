@@ -4,21 +4,27 @@ import Pagination from "@/components/common/Pagination";
 import SEO from "@/components/common/SEO";
 import DesktopPostCard from "@/components/desktop/DesktopPostCard";
 import { usePostsList } from "@/hooks/usePostsList";
+import NotFoundPage from "@/pages/common/NotFoundPage";
 import "@/styles/desktop/DesktopHomePage.css";
 import { useParams } from "react-router-dom";
 
 export default function DesktopCategoryPostsPage() {
   const { categoryName } = useParams<{ categoryName: string }>();
-  const { posts, loading, error, page, totalPages, setPage } = usePostsList({
-    categoryName,
-    scrollTarget: "set-point",
-  });
+  const { posts, loading, error, notFound, page, totalPages, setPage } =
+    usePostsList({
+      categoryName,
+      scrollTarget: "set-point",
+    });
+
+  if (!loading && notFound) {
+    return <NotFoundPage />;
+  }
 
   return (
     <>
       <SEO
         title={`${categoryName}の記事一覧`}
-        description={`${categoryName}の記事一覧、子育てや趣味や旅行に関する記事をブログにしています。`}
+        description={`ちゃそママ子育て日記の「${categoryName}」カテゴリに属する記事一覧です。`}
         url={""}
         image={banner}
       />

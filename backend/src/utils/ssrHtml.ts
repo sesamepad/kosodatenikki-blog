@@ -447,17 +447,24 @@ export async function getFrontendIndexHtml(): Promise<string> {
   }
 }
 
-export function wrapSsrPageShell(mainHtml: string): string {
+export function wrapSsrPageShell(
+  mainHtml: string,
+  navCategories: string[] = []
+): string {
+  const categoryLinksHtml = navCategories
+    .map(
+      (name) =>
+        `      <a href="/category/${encodeURIComponent(name)}">${escapeHtml(name)}</a>`
+    )
+    .join("\n");
+
   return `
 <div class="ssr-shell" style="max-width:960px;margin:0 auto;padding:16px;font-family:'Noto Sans JP',sans-serif;line-height:1.8;">
   <header style="border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:20px;">
     <p style="margin:0 0 8px;font-size:1.25rem;font-weight:700;"><a href="/" style="color:inherit;text-decoration:none;">${SITE_NAME}</a></p>
     <nav aria-label="サイトナビゲーション" style="display:flex;gap:14px;flex-wrap:wrap;font-size:0.9rem;">
       <a href="/">記事一覧</a>
-      <a href="/category/${encodeURIComponent("日記")}">日記</a>
-      <a href="/category/${encodeURIComponent("旅行")}">旅行</a>
-      <a href="/category/${encodeURIComponent("料理")}">料理</a>
-      <a href="/category/${encodeURIComponent("趣味")}">趣味</a>
+${categoryLinksHtml}
       <a href="/about">当ブログについて</a>
       <a href="/contact">お問い合わせ</a>
       <a href="/privacy">プライバシーポリシー</a>

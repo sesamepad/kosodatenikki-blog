@@ -890,7 +890,13 @@ export async function runLinkCheck(
     );
 
     const [categories, tags] = await Promise.all([
-      fetchAll<{ NAME: string }>("SELECT NAME FROM CATEGORIES"),
+      fetchAll<{ NAME: string }>(`
+        SELECT DISTINCT c.NAME
+        FROM CATEGORIES c
+        JOIN POSTS p
+          ON p.CATEGORY_ID = c.ID
+        WHERE p.STATUS = 'released'
+      `),
       fetchAll<{ NAME: string }>("SELECT NAME FROM TAGS"),
     ]);
 
