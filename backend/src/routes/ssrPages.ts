@@ -26,7 +26,23 @@ const router = express.Router();
 
 const SITE_NAME = "ちゃそママ子育て日記";
 const SITE_DESCRIPTION =
-  "一児のママ・ちゃそママが綴る子育て日記ブログ。日々の子育てや暮らし、子連れ旅行レポ、料理レシピなどを実体験ベースで発信しています。";
+  "一児のママ・ちゃそママが綴る子育て日記ブログ。日々の子育てや暮らし、子連れ旅行レポなどを実体験ベースで発信しています。";
+
+async function fetchActiveCategoryNames(): Promise<string[]> {
+  try {
+    const rows = await fetchAll<{ NAME: string }>(`
+      SELECT DISTINCT c.NAME
+      FROM CATEGORIES c
+      JOIN POSTS p
+        ON p.CATEGORY_ID = c.ID
+      WHERE p.STATUS = 'released'
+      ORDER BY c.ID ASC
+    `);
+    return rows.map((row) => row.NAME);
+  } catch {
+    return [];
+  }
+}
 
 type SsrPostListRow = {
   ID: number;
@@ -92,6 +108,9 @@ async function sendSsrResponse(
   const html = injectSeoAndBody(templateHtml, options);
   res.set("Content-Type", "text/html; charset=utf-8");
   res.set("Cache-Control", statusCode === 200 ? "public, max-age=60" : "no-store");
+  if (options.robots) {
+    res.set("X-Robots-Tag", options.robots);
+  }
   res.status(statusCode).send(html);
 }
 
@@ -100,7 +119,8 @@ router.get("/", async (_req, res) => {
   try {
     await ensurePostExcerptColumn();
     const siteUrl = getSiteUrl();
-    const posts = await fetchAll<SsrPostListRow>(`
+    const [posts, navCategories] = await Promise.all([
+      fetchAll<SsrPostListRow>(`
       SELECT
         p.ID,
         p.TITLE,
@@ -116,14 +136,19 @@ router.get("/", async (_req, res) => {
       ORDER BY
         p.CREATE_DATE DESC, p.ID DESC
       LIMIT 20
-    `);
+    `),
+      fetchActiveCategoryNames(),
+    ]);
 
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       <section style="margin-bottom:20px;">
         <p>${escapeHtml(SITE_DESCRIPTION)}</p>
       </section>
       ${renderPostListSection("最新記事一覧", posts)}
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: SITE_NAME,
@@ -158,6 +183,7 @@ async function handlePostPage(
 
   try {
     await ensurePostExcerptColumn();
+    const navCategories = await fetchActiveCategoryNames();
 
     if (!Number.isInteger(postId) || postId <= 0) {
       await sendSsrResponse(res, 404, {
@@ -166,7 +192,8 @@ async function handlePostPage(
         canonicalUrl: `${siteUrl}${req.originalUrl.split("?")[0]}`,
         robots: "noindex, follow",
         bodyHtml: wrapSsrPageShell(
-          "<h1>ページが見つかりません</h1><p>お探しの記事は削除されたか、URLが変更された可能性があります。</p><p><a href=\"/\">トップページへ戻る</a></p>"
+          "<h1>ページが見つかりません</h1><p>お探しの記事は削除されたか、URLが変更された可能性があります。</p><p><a href=\"/\">トップページへ戻る</a></p>",
+          navCategories
         ),
       });
       return;
@@ -206,7 +233,8 @@ async function handlePostPage(
         canonicalUrl: `${siteUrl}/post/${postId}`,
         robots: "noindex, follow",
         bodyHtml: wrapSsrPageShell(
-          "<h1>記事が見つかりません</h1><p>お探しの記事は存在しないか、非公開となっています。</p><p><a href=\"/\">トップページへ戻る</a></p>"
+          "<h1>記事が見つかりません</h1><p>お探しの記事は存在しないか、非公開となっています。</p><p><a href=\"/\">トップページへ戻る</a></p>",
+          navCategories
         ),
       });
       return;
@@ -224,7 +252,8 @@ async function handlePostPage(
           canonicalUrl: `${siteUrl}/post/${postId}`,
           robots: "noindex, follow",
           bodyHtml: wrapSsrPageShell(
-            "<h1>記事が見つかりません</h1><p>記事データが見つかりませんでした。</p><p><a href=\"/\">トップページへ戻る</a></p>"
+            "<h1>記事が見つかりません</h1><p>記事データが見つかりませんでした。</p><p><a href=\"/\">トップページへ戻る</a></p>",
+            navCategories
           ),
         });
         return;
@@ -276,7 +305,8 @@ async function handlePostPage(
       ? `<p><img src="${escapeHtml(ogImageInfo.ogImageUrl)}" alt="${escapeHtml(post.TITLE)}" style="max-width:100%;height:auto;" /></p>`
       : "";
 
-    const articleBodyHtml = wrapSsrPageShell(`
+    const articleBodyHtml = wrapSsrPageShell(
+      `
       ${breadcrumbsHtml}
       <article>
         <p style="font-size:0.85rem;color:#666;">カテゴリ: ${categoryHtml} / 更新日: <time datetime="${escapeHtml(post.UPDATE_DATE_ISO)}">${escapeHtml(post.UPDATE_DATE_DISP)}</time></p>
@@ -288,7 +318,9 @@ async function handlePostPage(
           ${articleContentHtml}
         </div>
       </article>
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: post.TITLE,
@@ -333,43 +365,66 @@ async function handlePostPage(
 router.get("/post/:category_name/:id", handlePostPage);
 router.get("/post/:id", handlePostPage);
 
-// カテゴリ別記事一覧
+// カテゴリ別記事一覧（公開記事0件・存在しないカテゴリは 404 + noindex とし空カテゴリを残さない）
 router.get("/category/:categoryName", async (req, res) => {
   try {
     await ensurePostExcerptColumn();
     const categoryName = String(req.params.categoryName ?? "").trim();
     const siteUrl = getSiteUrl();
 
-    const posts = await fetchAll<SsrPostListRow>(
-      `
-      SELECT
-        p.ID,
-        p.TITLE,
-        c.NAME AS CATEGORY_NAME,
-        COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS EXCERPT,
-        STRFTIME('%Y-%m-%d', p.CREATE_DATE) AS CREATE_DATE
-      FROM
-        POSTS p
-      JOIN CATEGORIES c
-        ON p.CATEGORY_ID = c.ID
-      WHERE
-        p.STATUS = 'released' AND c.NAME = ?
-      ORDER BY
-        p.CREATE_DATE DESC, p.ID DESC
-      LIMIT 30
-      `,
-      [categoryName]
-    );
+    const [posts, navCategories] = await Promise.all([
+      categoryName
+        ? fetchAll<SsrPostListRow>(
+            `
+            SELECT
+              p.ID,
+              p.TITLE,
+              c.NAME AS CATEGORY_NAME,
+              COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS EXCERPT,
+              STRFTIME('%Y-%m-%d', p.CREATE_DATE) AS CREATE_DATE
+            FROM
+              POSTS p
+            JOIN CATEGORIES c
+              ON p.CATEGORY_ID = c.ID
+            WHERE
+              p.STATUS = 'released' AND c.NAME = ?
+            ORDER BY
+              p.CREATE_DATE DESC, p.ID DESC
+            LIMIT 30
+            `,
+            [categoryName]
+          )
+        : Promise.resolve<SsrPostListRow[]>([]),
+      fetchActiveCategoryNames(),
+    ]);
 
     const canonicalUrl = `${siteUrl}/category/${encodeURIComponent(categoryName)}`;
+
+    if (!categoryName || posts.length === 0) {
+      await sendSsrResponse(res, 404, {
+        title: "ページが見つかりません",
+        description: "お探しのページは見つかりませんでした。",
+        canonicalUrl,
+        robots: "noindex, follow",
+        bodyHtml: wrapSsrPageShell(
+          "<section><h1>ページが見つかりません</h1><p>お探しのカテゴリは存在しないか、現在公開中の記事がありません。</p><p><a href=\"/\">トップページへ戻る</a></p></section>",
+          navCategories
+        ),
+      });
+      return;
+    }
+
     const breadcrumbs: BreadcrumbItem[] = [
       { name: "ホーム", url: `${siteUrl}/` },
       { name: categoryName, url: canonicalUrl },
     ];
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       ${renderPostListSection(`カテゴリ「${categoryName}」の記事一覧`, posts)}
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: `${categoryName}の記事一覧`,
@@ -392,40 +447,46 @@ router.get("/tags/:tagName", async (req, res) => {
     const tagName = String(req.params.tagName ?? "").trim();
     const siteUrl = getSiteUrl();
 
-    const posts = await fetchAll<SsrPostListRow>(
-      `
-      SELECT
-        p.ID,
-        p.TITLE,
-        c.NAME AS CATEGORY_NAME,
-        COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS EXCERPT,
-        STRFTIME('%Y-%m-%d', p.CREATE_DATE) AS CREATE_DATE
-      FROM
-        POSTS p
-      LEFT JOIN CATEGORIES c
-        ON p.CATEGORY_ID = c.ID
-      JOIN POST_TAGS pt
-        ON pt.POST_ID = p.ID
-      JOIN TAGS t
-        ON t.ID = pt.TAG_ID
-      WHERE
-        p.STATUS = 'released' AND t.NAME = ?
-      ORDER BY
-        p.CREATE_DATE DESC, p.ID DESC
-      LIMIT 30
-      `,
-      [tagName]
-    );
+    const [posts, navCategories] = await Promise.all([
+      fetchAll<SsrPostListRow>(
+        `
+        SELECT
+          p.ID,
+          p.TITLE,
+          c.NAME AS CATEGORY_NAME,
+          COALESCE(NULLIF(TRIM(p.EXCERPT), ''), p.MAIN_TEXT) AS EXCERPT,
+          STRFTIME('%Y-%m-%d', p.CREATE_DATE) AS CREATE_DATE
+        FROM
+          POSTS p
+        LEFT JOIN CATEGORIES c
+          ON p.CATEGORY_ID = c.ID
+        JOIN POST_TAGS pt
+          ON pt.POST_ID = p.ID
+        JOIN TAGS t
+          ON t.ID = pt.TAG_ID
+        WHERE
+          p.STATUS = 'released' AND t.NAME = ?
+        ORDER BY
+          p.CREATE_DATE DESC, p.ID DESC
+        LIMIT 30
+        `,
+        [tagName]
+      ),
+      fetchActiveCategoryNames(),
+    ]);
 
     const canonicalUrl = `${siteUrl}/tags/${encodeURIComponent(tagName)}`;
     const breadcrumbs: BreadcrumbItem[] = [
       { name: "ホーム", url: `${siteUrl}/` },
       { name: `#${tagName}`, url: canonicalUrl },
     ];
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       ${renderPostListSection(`タグ「#${tagName}」の記事一覧`, posts)}
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: `#${tagName}の記事一覧`,
@@ -445,23 +506,25 @@ router.get("/tags/:tagName", async (req, res) => {
 router.get("/about", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const navCategories = await fetchActiveCategoryNames();
     const canonicalUrl = `${siteUrl}/about`;
     const breadcrumbs: BreadcrumbItem[] = [
       { name: "ホーム", url: `${siteUrl}/` },
       { name: "当ブログについて", url: canonicalUrl },
     ];
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>当ブログについて・運営者情報</h1>
         <h2>運営者プロフィール</h2>
         <p><strong>ちゃそママ</strong>（一児のママ×パート主婦）</p>
-        <p>はじめまして！ちゃそママです。一児の子育てに奮闘中な主婦です。日々の暮らしの様子や子連れ旅行レポ、おすすめの料理レシピなどを実体験をもとに発信しています。</p>
+        <p>はじめまして！ちゃそママです。一児の子育てに奮闘中な主婦です。日々の暮らしの様子や子連れ旅行レポなどを実体験をもとに発信しています。</p>
         <h2>このブログで発信していること</h2>
         <ul>
           <li>日々の子育て・暮らしの様子</li>
           <li>子連れ旅行レポ・お出かけ記録</li>
-          <li>おすすめの料理レシピ</li>
+          <li>趣味や日常のちょっとした記録</li>
         </ul>
         <h2>運営情報</h2>
         <ul>
@@ -472,11 +535,13 @@ router.get("/about", async (_req, res) => {
           <li>プライバシーポリシー：<a href="/privacy">プライバシーポリシー</a></li>
         </ul>
       </article>
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: "当ブログについて",
-      description: `${SITE_NAME}の運営者プロフィールとブログの発信内容について紹介しています。`,
+      description: `${SITE_NAME}の運営者プロフィールと、日々の子育て・暮らしの様子・子連れ旅行レポなどの発信内容について紹介しています。`,
       canonicalUrl,
       ogType: "website",
       jsonLd: buildBreadcrumbListJsonLd(breadcrumbs),
@@ -492,19 +557,23 @@ router.get("/about", async (_req, res) => {
 router.get("/contact", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const navCategories = await fetchActiveCategoryNames();
     const canonicalUrl = `${siteUrl}/contact`;
     const breadcrumbs: BreadcrumbItem[] = [
       { name: "ホーム", url: `${siteUrl}/` },
       { name: "お問い合わせ", url: canonicalUrl },
     ];
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>お問い合わせ</h1>
         <p>${SITE_NAME}に関するご質問・ご感想・記事内容に関するご連絡・お仕事のご依頼などは、本ページのお問い合わせフォームよりご連絡ください。</p>
         <p>お送りいただいた個人情報は、お問い合わせへの回答および必要なご連絡のみに使用いたします。詳しくは<a href="/privacy">プライバシーポリシー</a>をご確認ください。</p>
       </article>
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: "お問い合わせ",
@@ -524,12 +593,14 @@ router.get("/contact", async (_req, res) => {
 router.get("/privacy", async (_req, res) => {
   try {
     const siteUrl = getSiteUrl();
+    const navCategories = await fetchActiveCategoryNames();
     const canonicalUrl = `${siteUrl}/privacy`;
     const breadcrumbs: BreadcrumbItem[] = [
       { name: "ホーム", url: `${siteUrl}/` },
       { name: "プライバシーポリシー", url: canonicalUrl },
     ];
-    const bodyHtml = wrapSsrPageShell(`
+    const bodyHtml = wrapSsrPageShell(
+      `
       ${renderSsrBreadcrumbsHtml(breadcrumbs)}
       <article>
         <h1>プライバシーポリシー</h1>
@@ -548,7 +619,9 @@ router.get("/privacy", async (_req, res) => {
         <h2>6. お問い合わせ</h2>
         <p>当ブログの個人情報の取り扱いに関するお問い合わせは、<a href="/contact">お問い合わせページ</a>よりご連絡ください。</p>
       </article>
-    `);
+    `,
+      navCategories
+    );
 
     await sendSsrResponse(res, 200, {
       title: "プライバシーポリシー",
@@ -583,8 +656,11 @@ router.get("/preview/:token", previewPageLimiter, async (req, res) => {
   try {
     const siteUrl = getSiteUrl();
     const token = String(req.params.token ?? "");
-    const post = await resolveValidPreviewPost(token);
-    const templateHtml = await getFrontendIndexHtml();
+    const [post, templateHtml, navCategories] = await Promise.all([
+      resolveValidPreviewPost(token),
+      getFrontendIndexHtml(),
+      fetchActiveCategoryNames(),
+    ]);
 
     if (!post) {
       const html = injectSeoAndBody(templateHtml, {
@@ -596,7 +672,8 @@ router.get("/preview/:token", previewPageLimiter, async (req, res) => {
         includeRssLink: false,
         ogType: "website",
         bodyHtml: wrapSsrPageShell(
-          "<section><h1>プレビューページが見つかりません</h1><p>このプレビューリンクは無効か、有効期限が切れています。</p><p><a href=\"/\">トップページへ戻る</a></p></section>"
+          "<section><h1>プレビューページが見つかりません</h1><p>このプレビューリンクは無効か、有効期限が切れています。</p><p><a href=\"/\">トップページへ戻る</a></p></section>",
+          navCategories
         ),
       });
       return res.status(404).send(html);
@@ -610,7 +687,8 @@ router.get("/preview/:token", previewPageLimiter, async (req, res) => {
       includeRssLink: false,
       ogType: "article",
       bodyHtml: wrapSsrPageShell(
-        `<section><p>下書きプレビュー（公開前の確認用ページです）</p><h1>${escapeHtml(post.title)}</h1></section>`
+        `<section><p>下書きプレビュー（公開前の確認用ページです）</p><h1>${escapeHtml(post.title)}</h1></section>`,
+        navCategories
       ),
     });
 
@@ -635,13 +713,17 @@ router.get("/search", async (req, res) => {
       ? `${SITE_NAME}で「${rawQuery}」を含む記事の検索結果ページです。`
       : `${SITE_NAME}の記事をキーワードで検索できます。`;
 
-    const bodyHtml = wrapSsrPageShell(`
+    const navCategories = await fetchActiveCategoryNames();
+    const bodyHtml = wrapSsrPageShell(
+      `
       <section>
         <h1>${escapeHtml(pageTitle)}</h1>
         <p>${escapeHtml(description)}</p>
         <p><a href="/">トップページへ戻る</a></p>
       </section>
-    `);
+    `,
+      navCategories
+    );
 
     const templateHtml = await getFrontendIndexHtml();
     const html = injectSeoAndBody(templateHtml, {

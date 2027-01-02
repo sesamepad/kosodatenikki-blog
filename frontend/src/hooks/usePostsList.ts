@@ -24,6 +24,7 @@ export function usePostsList({
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState<number | null>(null);
@@ -42,6 +43,7 @@ export function usePostsList({
       setTotalPages(0);
       setTotalCount(0);
       setError(null);
+      setNotFound(false);
       setLoading(false);
       return;
     }
@@ -58,6 +60,7 @@ export function usePostsList({
       try {
         setLoading(true);
         setError(null);
+        setNotFound(false);
 
         const params = new URLSearchParams({ page: String(page) });
         if (isSearchMode) {
@@ -72,6 +75,16 @@ export function usePostsList({
         }
 
         const response = await fetch(`/api/posts?${params.toString()}`);
+
+        if (response.status === 404) {
+          if (!cancelled) {
+            setPosts([]);
+            setTotalPages(0);
+            setTotalCount(0);
+            setNotFound(true);
+          }
+          return;
+        }
 
         if (!response.ok) {
           let errMsg = isSearchMode
@@ -135,6 +148,7 @@ export function usePostsList({
     posts,
     loading,
     error,
+    notFound,
     page,
     totalPages,
     totalCount,

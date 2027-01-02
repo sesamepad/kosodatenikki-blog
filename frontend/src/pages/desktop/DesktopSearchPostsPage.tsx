@@ -10,7 +10,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-const FALLBACK_CATEGORIES = ["日記", "旅行", "料理", "趣味", "その他"];
+const FALLBACK_CATEGORIES = ["日記", "旅行", "趣味", "その他"];
 
 export default function DesktopSearchPostsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,7 +28,9 @@ export default function DesktopSearchPostsPage() {
     let cancelled = false;
     getCategoriesData()
       .then((data) => {
-        if (!cancelled) setCategories(data);
+        if (!cancelled && Array.isArray(data)) {
+          setCategories(data.filter((cat) => cat.count > 0));
+        }
       })
       .catch(() => {
         // フォールバックカテゴリを使用

@@ -1,17 +1,41 @@
 import banner from "@/assets/banner.png";
-import cooking from "@/assets/cooking.png";
 import diary from "@/assets/diary.png";
 import hobby from "@/assets/hobby.png";
 import other from "@/assets/other.png";
 import travel from "@/assets/travel.png";
+import { getCategoriesData, type CategoryCount } from "@/lib/staticData";
 import "@/styles/desktop/DesktopHeader.css";
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+const CATEGORY_ICON_MAP: Record<string, string> = {
+  日記: diary,
+  旅行: travel,
+  趣味: hobby,
+  その他: other,
+};
 
 export default function DesktopHeader() {
   const [keyword, setKeyword] = useState("");
+  const [categories, setCategories] = useState<CategoryCount[]>([]);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let cancelled = false;
+    getCategoriesData()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) {
+          setCategories(data.filter((cat) => cat.count > 0));
+        }
+      })
+      .catch((error) => {
+        console.error("カテゴリリストの取得に失敗", error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,28 +52,20 @@ export default function DesktopHeader() {
       <a href="/">
         <img src={banner} alt="トップページバナー" className="header-banner" />
       </a>
-      <div className="content-categories">
-        <Link to="/category/日記" className="category-card">
-          <img src={diary} alt="日記" />
-          <p>日記</p>
-        </Link>
-        <Link to="/category/旅行" className="category-card">
-          <img src={travel} alt="旅行" />
-          <p>旅行</p>
-        </Link>
-        <Link to="/category/料理" className="category-card">
-          <img src={cooking} alt="料理" />
-          <p>料理</p>
-        </Link>
-        <Link to="/category/趣味" className="category-card">
-          <img src={hobby} alt="趣味" />
-          <p>趣味</p>
-        </Link>
-        <Link to="/category/その他" className="category-card">
-          <img src={other} alt="その他" />
-          <p>その他</p>
-        </Link>
-      </div>
+      {categories.length > 0 && (
+        <div className="content-categories">
+          {categories.map(({ id, name }) => (
+            <Link
+              key={id}
+              to={`/category/${encodeURIComponent(name)}`}
+              className="category-card"
+            >
+              <img src={CATEGORY_ICON_MAP[name] ?? other} alt={name} />
+              <p>{name}</p>
+            </Link>
+          ))}
+        </div>
+      )}
       <form
         className="desktop-header-search"
         onSubmit={handleSearchSubmit}

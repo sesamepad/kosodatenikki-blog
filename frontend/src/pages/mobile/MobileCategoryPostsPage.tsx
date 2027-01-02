@@ -7,21 +7,34 @@ import MobilePostCard from "@/components/mobile/MobilePostCard";
 import MobileProfileSection from "@/components/mobile/MobileProfileSection";
 import MobileTagsSection from "@/components/mobile/MobileTagsSection";
 import { usePostsList } from "@/hooks/usePostsList";
+import NotFoundPage from "@/pages/common/NotFoundPage";
 import "@/styles/mobile/MobileHomePage.css";
 import { useParams } from "react-router-dom";
 
 export default function MobileCategoryPostsPage() {
   const { categoryName } = useParams<{ categoryName: string }>();
-  const { posts, loading, error, page, totalPages, setPage } = usePostsList({
-    categoryName,
-    scrollTarget: "set-point",
-  });
+  const { posts, loading, error, notFound, page, totalPages, setPage } =
+    usePostsList({
+      categoryName,
+      scrollTarget: "set-point",
+    });
+
+  if (!loading && notFound) {
+    return (
+      <div className="mobile-main-page" id="set-point">
+        <NotFoundPage />
+        <MobileProfileSection />
+        <MobileCategoriesSection />
+        <MobileTagsSection />
+      </div>
+    );
+  }
 
   return (
     <>
       <SEO
         title={`${categoryName}の記事一覧`}
-        description={`${categoryName}の記事一覧、子育てや趣味や旅行に関する記事をブログにしています。`}
+        description={`ちゃそママ子育て日記の「${categoryName}」カテゴリに属する記事一覧です。`}
         url={""}
         image={banner}
       />
